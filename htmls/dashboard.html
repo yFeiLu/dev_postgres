@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工作台 · NMOP 多组学分析平台</title>
+  <style>
+    :root {
+      --brand: #ff6e1f;
+      --brand-90: rgba(255, 110, 31, 0.90);
+      --brand-70: rgba(255, 110, 31, 0.70);
+      --brand-45: rgba(255, 110, 31, 0.45);
+      --brand-35: rgba(255, 110, 31, 0.35);
+      --brand-18: rgba(255, 110, 31, 0.18);
+      --brand-10: rgba(255, 110, 31, 0.10);
+      --brand-06: rgba(255, 110, 31, 0.06);
+      --ink: #2b211c;
+      --ink-soft: #7a6a61;
+      --line: rgba(255, 110, 31, 0.22);
+      --surface: rgba(255, 255, 255, 0.86);
+      --danger: #c93a1b;
+      --radius: 18px;
+      --shadow: 0 24px 60px -30px rgba(120, 60, 20, 0.4);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
+        -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(58rem 58rem at 8% -12%, rgba(255, 110, 31, 0.20), transparent 62%),
+        radial-gradient(50rem 50rem at 112% 112%, rgba(255, 110, 31, 0.14), transparent 64%),
+        linear-gradient(160deg, #fff8f3 0%, #fdf1e8 46%, #fbe9dd 100%);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(2px);
+      z-index: 0;
+    }
+    .bg-orb.one {
+      width: 320px; height: 320px;
+      top: -120px; right: -80px;
+      background: radial-gradient(circle at 30% 30%, var(--brand-35), transparent 68%);
+    }
+    .bg-orb.two {
+      width: 460px; height: 460px;
+      bottom: -200px; left: -160px;
+      background: radial-gradient(circle at 60% 40%, var(--brand-18), transparent 70%);
+    }
+
+    /* 顶栏 */
+    .topbar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      background: rgba(255, 250, 246, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      background: linear-gradient(135deg, var(--brand), #ff8f4d);
+      box-shadow: 0 10px 22px -10px var(--brand-70);
+    }
+
+    .brand-text { line-height: 1.25; }
+    .brand-text strong { display: block; font-size: 16px; letter-spacing: 0.2px; }
+    .brand-text span { font-size: 12px; color: var(--ink-soft); }
+
+    .user-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px 5px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--brand-18);
+      box-shadow: 0 6px 18px -12px rgba(120, 60, 20, 0.45);
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand-90), rgba(255, 150, 85, 0.92));
+      text-transform: uppercase;
+    }
+
+    .user-meta { line-height: 1.2; }
+    .user-meta .label { display: block; font-size: 10.5px; color: #a08d81; letter-spacing: 0.4px; }
+    .user-meta .name {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-logout {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--brand-35);
+      background: var(--brand-06);
+      color: var(--brand);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+    .btn-logout:hover { background: var(--brand-10); border-color: var(--brand-70); }
+    .btn-logout:active { transform: translateY(1px); }
+    .btn-logout:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 2px; }
+
+    /* 主体 */
+    .page {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 46px 28px 40px;
+    }
+
+    .hero { margin-bottom: 34px; animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    .hero .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--brand);
+      background: var(--brand-10);
+      border: 1px solid var(--brand-18);
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .hero .eyebrow .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--brand-70);
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      line-height: 1.25;
+      letter-spacing: -0.6px;
+    }
+    .hero h1 .accent { color: var(--brand); }
+
+    .hero p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      max-width: 560px;
+      line-height: 1.7;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .modules {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .module {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      padding: 30px 28px 26px;
+      display: flex;
+      flex-direction: column;
+      animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .module:nth-child(2) { animation-delay: 0.08s; }
+
+    .module::after {
+      content: "";
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      right: -70px;
+      top: -80px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, var(--brand-18), transparent 70%);
+      pointer-events: none;
+    }
+
+    .module:hover {
+      transform: translateY(-3px);
+      border-color: var(--brand-35);
+      box-shadow: 0 30px 60px -30px rgba(120, 60, 20, 0.5);
+    }
+
+    .module-icon {
+      position: relative;
+      z-index: 1;
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      color: var(--brand);
+      background: linear-gradient(135deg, var(--brand-18), var(--brand-06));
+      border: 1px solid var(--brand-18);
+      margin-bottom: 20px;
+    }
+    .module-icon svg { width: 27px; height: 27px; }
+
+    .module-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .module-head h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.2px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-10);
+      border: 1px solid var(--brand-18);
+      border-radius: 999px;
+      padding: 3px 9px;
+      letter-spacing: 0.3px;
+    }
+
+    .module p {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 24px;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+      flex: 1;
+    }
+
+    .module-actions {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-enter {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 11px;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand-90), rgba(255, 140, 70, 0.92));
+      box-shadow: 0 14px 26px -16px var(--brand-70);
+      transition: background 0.18s, box-shadow 0.18s, transform 0.12s;
+    }
+    .btn-enter:hover {
+      background: linear-gradient(135deg, var(--brand), #ff8f4d);
+      box-shadow: 0 16px 30px -12px var(--brand-70);
+    }
+    .btn-enter:active { transform: translateY(1px); }
+    .btn-enter:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 2px; }
+
+    .btn-enter svg { width: 15px; height: 15px; }
+
+    .hint {
+      font-size: 12px;
+      color: #b09d90;
+    }
+
+    .page-footer {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 28px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #a08d81;
+    }
+    .page-footer .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--brand-70);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* 轻提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 34px;
+      transform: translate(-50%, 16px);
+      z-index: 20;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      color: #7a4a22;
+      background: rgba(255, 250, 246, 0.96);
+      border: 1px solid var(--brand-35);
+      box-shadow: 0 18px 40px -18px rgba(120, 60, 20, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 760px) {
+      .modules { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 27px; }
+      .topbar-inner { padding: 14px 20px; }
+      .page { padding: 32px 20px 32px; }
+      .page-footer { padding: 0 20px 24px; flex-wrap: wrap; }
+      .user-meta { display: none; }
+      .user-chip { padding: 4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orb one" aria-hidden="true"></div>
+  <div class="bg-orb two" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">NMOP</div>
+        <div class="brand-text">
+          <strong>NMOP</strong>
+          <span>多组学分析平台</span>
+        </div>
+      </div>
+
+      <div class="user-area">
+        <div class="user-chip" title="当前登录用户">
+          <span class="avatar" id="user-avatar" aria-hidden="true">U</span>
+          <span class="user-meta">
+            <span class="label">当前用户</span>
+            <span class="name" id="user-name">用户</span>
+          </span>
+        </div>
+        <button type="button" class="btn-logout" id="btn-logout">退出登录</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <span class="eyebrow"><span class="dot" aria-hidden="true"></span>工作台</span>
+      <h1>你好，<span class="accent" id="welcome-name">用户</span></h1>
+      <p>欢迎使用 NMOP 多组学分析平台。请选择需要进入的功能模块，开始您的组学数据工作。</p>
+    </section>
+
+    <section class="modules" aria-label="功能模块">
+      <article class="module">
+        <div class="module-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v11"></path>
+            <path d="m7.5 9.5 4.5 4.5 4.5-4.5"></path>
+            <path d="M4 17.5v1A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-1"></path>
+          </svg>
+        </div>
+        <div class="module-head">
+          <h2>数据下载</h2>
+          <span class="tag">DATA</span>
+        </div>
+        <p>浏览公共组学数据集，按需下载原始数据与注释文件，并管理您的下载任务与历史记录。</p>
+        <div class="module-actions">
+          <button type="button" class="btn-enter" data-module="数据下载" data-page="downloads">
+            进入模块
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path>
+            </svg>
+          </button>
+          <span class="hint">查看下载任务</span>
+        </div>
+      </article>
+
+      <article class="module">
+        <div class="module-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20V10"></path>
+            <path d="M10 20V4"></path>
+            <path d="M16 20v-7"></path>
+            <path d="M22 20H2"></path>
+          </svg>
+        </div>
+        <div class="module-head">
+          <h2>数据分析</h2>
+          <span class="tag">ANALYSIS</span>
+        </div>
+        <p>上传或选择数据集，配置多组学分析流程，查看分析进度、结果图表与可导出的报告。</p>
+        <div class="module-actions">
+          <button type="button" class="btn-enter" data-module="数据分析">
+            进入模块
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path>
+            </svg>
+          </button>
+          <span class="hint">功能建设中</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <span><span class="dot" aria-hidden="true"></span>仅限内网访问</span>
+    <span>NMOP · v0.1 · 测试环境</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.routes.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const ROUTES = window.NMOP_ROUTES || {};
+      const LOGIN_URL = (ROUTES.pages && ROUTES.pages.login) || "login.html";
+
+      function readUsername() {
+        let stored = "";
+        try { stored = sessionStorage.getItem("nmop.username") || ""; } catch (_) { /* ignore */ }
+
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = (params.get("username") || "").trim();
+
+        return (stored || fromUrl || "访客").trim();
+      }
+
+      function readUserId() {
+        let stored = "";
+        try { stored = sessionStorage.getItem("nmop.user_id") || ""; } catch (_) { /* ignore */ }
+
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = (params.get("user_id") || "").trim();
+
+        return (stored || fromUrl || "").trim();
+      }
+
+      function initialsOf(name) {
+        const trimmed = name.trim();
+        if (!trimmed) return "U";
+        const chars = Array.from(trimmed);
+        return chars[0].toUpperCase();
+      }
+
+      const username = readUsername();
+      const userId = readUserId();
+      const userNameEl = document.getElementById("user-name");
+      const welcomeNameEl = document.getElementById("welcome-name");
+      const avatarEl = document.getElementById("user-avatar");
+
+      userNameEl.textContent = username;
+      welcomeNameEl.textContent = username;
+      avatarEl.textContent = initialsOf(username);
+      document.title = username + " · NMOP 多组学分析平台";
+
+      // 退出登录
+      document.getElementById("btn-logout").addEventListener("click", function () {
+        try {
+          sessionStorage.removeItem("nmop.username");
+          sessionStorage.removeItem("nmop.email");
+          sessionStorage.removeItem("nmop.user_id");
+        } catch (_) { /* ignore */ }
+        window.location.href = LOGIN_URL;
+      });
+
+      // 模块占位提示
+      let toastTimer = null;
+      const toast = document.getElementById("toast");
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove("show");
+        }, 2200);
+      }
+
+      // 数据下载: 进入模块页面
+      const downloadsBtn = document.querySelector('.btn-enter[data-page="downloads"]');
+      if (downloadsBtn) {
+        downloadsBtn.addEventListener("click", function () {
+          if (!userId) {
+            window.location.href = LOGIN_URL;
+            return;
+          }
+
+          const page = (ROUTES.pages && ROUTES.pages.downloads) || "downloads.html";
+          const params = new URLSearchParams();
+          params.set("username", username);
+          params.set("user_id", userId);
+          window.location.href = page + "?" + params.toString();
+        });
+      }
+
+      // 其他模块暂时占位
+      document.querySelectorAll(".btn-enter:not([data-page])").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          showToast("「" + btn.dataset.module + "」模块正在建设中，敬请期待。");
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

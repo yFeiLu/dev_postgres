@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 · NMOP 多组学分析平台</title>
+  <style>
+    :root {
+      --brand: #ff6e1f;
+      --brand-90: rgba(255, 110, 31, 0.90);
+      --brand-70: rgba(255, 110, 31, 0.70);
+      --brand-35: rgba(255, 110, 31, 0.35);
+      --brand-18: rgba(255, 110, 31, 0.18);
+      --brand-10: rgba(255, 110, 31, 0.10);
+      --brand-06: rgba(255, 110, 31, 0.06);
+      --ink: #2b211c;
+      --ink-soft: #7a6a61;
+      --line: rgba(255, 110, 31, 0.22);
+      --surface: rgba(255, 255, 255, 0.86);
+      --danger: #c93a1b;
+      --success: #1f8a55;
+      --radius: 18px;
+      --shadow: 0 24px 60px -24px rgba(120, 60, 20, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
+        -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(58rem 58rem at 12% -8%, rgba(255, 110, 31, 0.20), transparent 60%),
+        radial-gradient(46rem 46rem at 108% 108%, rgba(255, 110, 31, 0.16), transparent 62%),
+        linear-gradient(160deg, #fff8f3 0%, #fdf1e8 46%, #fbe9dd 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(2px);
+      z-index: 0;
+    }
+    .bg-orb.one {
+      width: 320px; height: 320px;
+      top: -120px; right: -80px;
+      background: radial-gradient(circle at 30% 30%, var(--brand-35), transparent 68%);
+    }
+    .bg-orb.two {
+      width: 420px; height: 420px;
+      bottom: -180px; left: -140px;
+      background: radial-gradient(circle at 60% 40%, var(--brand-18), transparent 70%);
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      padding: 40px 36px 30px;
+      animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      background: linear-gradient(135deg, var(--brand), #ff8f4d);
+      box-shadow: 0 10px 22px -10px var(--brand-70);
+    }
+
+    .brand-text { line-height: 1.25; }
+    .brand-text strong { display: block; font-size: 17px; letter-spacing: 0.2px; }
+    .brand-text span { font-size: 12px; color: var(--ink-soft); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle {
+      margin: 0 0 26px;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #5d4e45;
+      margin-bottom: 7px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap .icon {
+      position: absolute;
+      left: 14px;
+      width: 18px;
+      height: 18px;
+      color: var(--brand-70);
+      pointer-events: none;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      height: 48px;
+      padding: 0 44px 0 42px;
+      font-size: 14.5px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    }
+
+    .input-wrap input::placeholder { color: #b9a79b; }
+
+    .input-wrap input:hover { border-color: var(--brand-35); }
+
+    .input-wrap input:focus {
+      border-color: var(--brand-70);
+      background: #fff;
+      box-shadow: 0 0 0 4px var(--brand-10);
+    }
+
+    .input-wrap input:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 6px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--brand-70);
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+    }
+    .toggle-pw:hover { background: var(--brand-10); color: var(--brand); }
+    .toggle-pw:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 1px; }
+
+    .field.invalid input {
+      border-color: rgba(201, 58, 27, 0.65);
+      box-shadow: 0 0 0 4px rgba(201, 58, 27, 0.08);
+    }
+    .field .error {
+      display: none;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--danger);
+    }
+    .field.invalid .error { display: block; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 26px;
+    }
+    .actions.single { grid-template-columns: 1fr; }
+
+    .btn {
+      height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s, box-shadow 0.18s, background 0.18s, opacity 0.18s;
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--brand-70);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled { cursor: not-allowed; opacity: 0.62; }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand-90), rgba(255, 140, 70, 0.92));
+      box-shadow: 0 14px 26px -14px var(--brand-70);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--brand), #ff8f4d);
+      box-shadow: 0 16px 30px -12px var(--brand-70);
+    }
+
+    .btn-ghost {
+      color: var(--brand);
+      background: var(--brand-06);
+      border-color: var(--brand-35);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--brand-10);
+      border-color: var(--brand-70);
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      border-top-color: #fff;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .btn-ghost .spinner {
+      border-color: var(--brand-35);
+      border-top-color: var(--brand);
+    }
+    .btn.loading .spinner { display: inline-block; }
+    .btn.loading .label { opacity: 0.85; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .mode-switch {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .link-btn {
+      border: 0;
+      background: none;
+      padding: 2px 4px;
+      font: inherit;
+      font-weight: 600;
+      color: var(--brand);
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .link-btn:hover { text-decoration: underline; }
+    .link-btn:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 1px; }
+
+    .status {
+      display: none;
+      margin-top: 18px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .status.show { display: block; animation: fade 0.25s ease both; }
+    .status.info    { color: #7a4a22; background: var(--brand-06); border: 1px solid var(--brand-18); }
+    .status.success { color: var(--success); background: rgba(31, 138, 85, 0.08); border: 1px solid rgba(31, 138, 85, 0.22); }
+    .status.error   { color: var(--danger); background: rgba(201, 58, 27, 0.07); border: 1px solid rgba(201, 58, 27, 0.22); }
+
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    .footer {
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #a08d81;
+    }
+
+    .footer .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--brand-70);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 16px; }
+      .card { padding: 32px 24px 24px; border-radius: 16px; }
+      h1 { font-size: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orb one" aria-hidden="true"></div>
+  <div class="bg-orb two" aria-hidden="true"></div>
+
+  <main class="card" role="main">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">NMOP</div>
+      <div class="brand-text">
+        <strong>NMOP</strong>
+        <span>多组学分析平台</span>
+      </div>
+    </div>
+
+    <h1 id="form-title">欢迎回来</h1>
+    <p class="subtitle" id="form-subtitle">登录您的账号，开始自助组学分析</p>
+
+    <form id="auth-form" novalidate>
+      <!-- 注册模式才显示 -->
+      <div class="field" id="username-field" hidden>
+        <label for="username">用户名</label>
+        <div class="input-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.6"></circle>
+            <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+          </svg>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            placeholder="请输入用户名"
+            autocomplete="username"
+            maxlength="32"
+            aria-describedby="username-error"
+          />
+        </div>
+        <p class="error" id="username-error" role="alert">请输入 2–32 个字符的用户名</p>
+      </div>
+
+      <div class="field" id="email-field">
+        <label for="email">邮箱</label>
+        <div class="input-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+            <path d="m3.5 7 8.5 6 8.5-6"></path>
+          </svg>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="name@example.com"
+            autocomplete="email"
+            inputmode="email"
+            spellcheck="false"
+            required
+            aria-describedby="email-error"
+          />
+        </div>
+        <p class="error" id="email-error" role="alert">请输入有效的邮箱地址</p>
+      </div>
+
+      <div class="field" id="password-field">
+        <label for="password">密码</label>
+        <div class="input-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="10.5" width="16" height="10" rx="2.5"></rect>
+            <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+            <circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"></circle>
+          </svg>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="请输入密码"
+            autocomplete="current-password"
+            required
+            minlength="6"
+            aria-describedby="password-error"
+          />
+          <button type="button" class="toggle-pw" id="toggle-password"
+                  aria-label="显示密码" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path>
+              <circle cx="12" cy="12" r="2.8"></circle>
+            </svg>
+          </button>
+        </div>
+        <p class="error" id="password-error" role="alert">密码至少需要 6 个字符</p>
+      </div>
+
+      <!-- 登录模式: 登录 / 注册(切换) -->
+      <div class="actions" id="login-actions">
+        <button type="submit" class="btn btn-primary" id="btn-signin">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="label">登录</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="btn-signup-mode">
+          <span class="label">注册</span>
+        </button>
+      </div>
+
+      <!-- 注册模式: 注册并登录 -->
+      <div class="actions single" id="register-actions" hidden>
+        <button type="submit" class="btn btn-primary" id="btn-signup">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="label">注册并登录</span>
+        </button>
+      </div>
+
+      <div class="mode-switch" id="back-to-login" hidden>
+        已有账号？<button type="button" class="link-btn" id="btn-back-login">返回登录</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </form>
+
+    <div class="footer">
+      <span><span class="dot" aria-hidden="true"></span>仅限内网访问</span>
+      <span>v0.1 · 测试环境</span>
+    </div>
+  </main>
+
+  <script src="config.routes.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // 所有接口地址与页面路径均来自 config.routes.js
+      const ROUTES = window.NMOP_ROUTES || {};
+      const API_BASE = ROUTES.apiBase || "";
+      const DASHBOARD_URL = (ROUTES.pages && ROUTES.pages.dashboard) || "dashboard.html";
+
+      const form = document.getElementById("auth-form");
+      const formTitle = document.getElementById("form-title");
+      const formSubtitle = document.getElementById("form-subtitle");
+
+      const usernameInput = document.getElementById("username");
+      const emailInput = document.getElementById("email");
+      const passwordInput = document.getElementById("password");
+
+      const usernameField = document.getElementById("username-field");
+      const emailField = document.getElementById("email-field");
+      const passwordField = document.getElementById("password-field");
+
+      const loginActions = document.getElementById("login-actions");
+      const registerActions = document.getElementById("register-actions");
+      const backToLogin = document.getElementById("back-to-login");
+
+      const signinBtn = document.getElementById("btn-signin");
+      const signupBtn = document.getElementById("btn-signup");
+      const signupModeBtn = document.getElementById("btn-signup-mode");
+      const backLoginBtn = document.getElementById("btn-back-login");
+      const toggleBtn = document.getElementById("toggle-password");
+      const statusBox = document.getElementById("status");
+
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      let mode = "login"; // "login" | "register"
+
+      function setStatus(message, type) {
+        statusBox.textContent = message;
+        statusBox.className = "status show " + type;
+      }
+
+      function clearStatus() {
+        statusBox.textContent = "";
+        statusBox.className = "status";
+      }
+
+      function setFieldError(field, hasError) {
+        field.classList.toggle("invalid", hasError);
+      }
+
+      function resetErrors() {
+        [usernameField, emailField, passwordField].forEach(function (field) {
+          setFieldError(field, false);
+        });
+      }
+
+      function isRegister() { return mode === "register"; }
+
+      function validateUsername() {
+        const value = usernameInput.value.trim();
+        const ok = value.length >= 2 && value.length <= 32;
+        setFieldError(usernameField, !ok && usernameInput.value !== "");
+        return ok;
+      }
+
+      function validateEmail() {
+        const ok = EMAIL_RE.test(emailInput.value.trim());
+        setFieldError(emailField, !ok && emailInput.value.trim() !== "");
+        return ok;
+      }
+
+      function validatePassword() {
+        const ok = passwordInput.value.length >= 6;
+        setFieldError(passwordField, !ok && passwordInput.value !== "");
+        return ok;
+      }
+
+      function validateAll() {
+        const usernameOk = isRegister() ? validateUsername() : true;
+        const emailOk = validateEmail();
+        const passwordOk = validatePassword();
+
+        if (isRegister()) setFieldError(usernameField, !usernameOk);
+        setFieldError(emailField, !emailOk);
+        setFieldError(passwordField, !passwordOk);
+
+        return usernameOk && emailOk && passwordOk;
+      }
+
+      function setLoading(activeBtn, loading) {
+        [signinBtn, signupBtn, signupModeBtn, backLoginBtn].forEach(function (btn) {
+          btn.disabled = loading;
+          if (btn === signinBtn || btn === signupBtn) {
+            btn.classList.toggle("loading", loading && btn === activeBtn);
+          }
+        });
+        [usernameInput, emailInput, passwordInput].forEach(function (input) {
+          input.disabled = loading;
+        });
+        toggleBtn.disabled = loading;
+      }
+
+      function describeError(err) {
+        if (err && err.name === "TypeError") {
+          return "无法连接服务器，请确认 " + API_BASE + " 可访问。";
+        }
+        return (err && err.message) || "请求失败，请稍后重试。";
+      }
+
+      // 接口可能返回 { username } / { data: { username } } / 纯文本用户名
+      function extractUsername(data) {
+        if (typeof data === "string") return data.trim();
+        if (!data || typeof data !== "object") return "";
+
+        const candidates = [
+          data.username, data.user_name, data.name,
+          data.user && data.user.username,
+          data.user && data.user.name,
+          data.data && data.data.username,
+          data.data && data.data.name,
+          data.result && data.result.username,
+          data.result && data.result.name
+        ];
+        for (let i = 0; i < candidates.length; i += 1) {
+          if (typeof candidates[i] === "string" && candidates[i].trim()) {
+            return candidates[i].trim();
+          }
+        }
+        return "";
+      }
+
+      // 用户 ID 用于数据集模块按用户查询
+      function extractUserId(data) {
+        if (!data || typeof data !== "object") return "";
+
+        const candidates = [
+          data.id, data.user_id,
+          data.user && data.user.id,
+          data.data && data.data.id,
+          data.data && data.data.user_id,
+          data.result && data.result.id
+        ];
+        for (let i = 0; i < candidates.length; i += 1) {
+          const value = candidates[i];
+          if (value !== undefined && value !== null && String(value).trim() !== "") {
+            return String(value).trim();
+          }
+        }
+        return "";
+      }
+
+      // 本地存储不可用时(如部分 file:// 场景)静默降级
+      function safeSet(key, value) {
+        try { sessionStorage.setItem(key, value); } catch (_) { /* ignore */ }
+      }
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        const register = isRegister();
+
+        usernameField.hidden = !register;
+        loginActions.hidden = register;
+        registerActions.hidden = !register;
+        backToLogin.hidden = !register;
+
+        formTitle.textContent = register ? "创建账号" : "欢迎回来";
+        formSubtitle.textContent = register
+          ? "填写信息完成注册，注册成功后将直接进入平台"
+          : "登录您的账号，开始自助组学分析";
+
+        usernameInput.required = register;
+        passwordInput.autocomplete = register ? "new-password" : "current-password";
+
+        clearStatus();
+        resetErrors();
+
+        if (register) {
+          usernameInput.focus();
+        } else {
+          usernameInput.value = "";
+          emailInput.focus();
+        }
+      }
+
+      async function submit(activeBtn) {
+        clearStatus();
+
+        if (!ROUTES || !ROUTES.endpoints || !ROUTES.pages) {
+          setStatus("路由配置加载失败，请检查 config.routes.js。", "error");
+          return;
+        }
+
+        if (!validateAll()) {
+          setStatus("请检查表单的填写内容。", "error");
+          return;
+        }
+
+        const register = isRegister();
+        const endpoint = API_BASE + (register
+          ? ROUTES.endpoints.signup
+          : ROUTES.endpoints.signin);
+
+        const payload = register
+          ? {
+              username: usernameInput.value.trim(),
+              email: emailInput.value.trim(),
+              password: passwordInput.value
+            }
+          : {
+              email: emailInput.value.trim(),
+              password: passwordInput.value
+            };
+
+        let navigated = false;
+        setLoading(activeBtn, true);
+        setStatus(register ? "正在提交注册…" : "正在登录…", "info");
+
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          let data = null;
+          const text = await res.text();
+          if (text) {
+            try { data = JSON.parse(text); } catch (_) { data = text; }
+          }
+
+          const businessError = data && typeof data === "object"
+            && typeof data.code === "number" && data.code !== 200;
+
+          if (!res.ok || businessError) {
+            let detail = "HTTP " + res.status;
+            if (data && typeof data === "object") {
+              detail = data.message || data.detail || data.error || detail;
+            } else if (typeof data === "string" && data.trim()) {
+              detail = data.trim();
+            }
+            throw new Error(detail);
+          }
+
+          // 用户名以接口返回为准; 未返回时使用注册用户名或邮箱前缀兜底
+          const username = extractUsername(data)
+            || (register ? payload.username : payload.email.split("@")[0])
+            || "用户";
+          const userId = extractUserId(data);
+
+          safeSet("nmop.username", username);
+          safeSet("nmop.email", payload.email);
+          if (userId) safeSet("nmop.user_id", userId);
+
+          setStatus((register ? "注册成功" : "登录成功") + "，正在进入平台…", "success");
+          navigated = true;
+
+          window.setTimeout(function () {
+            let target = DASHBOARD_URL + "?username=" + encodeURIComponent(username);
+            if (userId) target += "&user_id=" + encodeURIComponent(userId);
+            window.location.href = target;
+          }, 450);
+        } catch (err) {
+          setStatus(describeError(err), "error");
+        } finally {
+          if (!navigated) setLoading(activeBtn, false);
+        }
+      }
+
+      // 表单提交(登录或注册并登录, 回车同样触发)
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        submit(isRegister() ? signupBtn : signinBtn);
+      });
+
+      // 登录模式 -> 注册模式
+      signupModeBtn.addEventListener("click", function () {
+        setMode("register");
+      });
+
+      // 注册模式 -> 登录模式
+      backLoginBtn.addEventListener("click", function () {
+        setMode("login");
+      });
+
+      // 输入时消除对应错误态
+      usernameInput.addEventListener("input", function () {
+        if (usernameField.classList.contains("invalid")) validateUsername();
+      });
+      emailInput.addEventListener("input", function () {
+        if (emailField.classList.contains("invalid")) validateEmail();
+      });
+      passwordInput.addEventListener("input", function () {
+        if (passwordField.classList.contains("invalid")) validatePassword();
+      });
+
+      // 密码显隐
+      toggleBtn.addEventListener("click", function () {
+        const show = passwordInput.type === "password";
+        passwordInput.type = show ? "text" : "password";
+        toggleBtn.setAttribute("aria-pressed", String(show));
+        toggleBtn.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+        passwordInput.focus();
+      });
+    })();
+  </script>
+</body>
+</html>

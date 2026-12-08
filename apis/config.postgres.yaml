@@ -1,0 +1,118 @@
+# =====================================================================
+# PostgreSQL 数据库配置
+# 接口脚本通过 psycopg2 连接数据库时, 所有参数均从本文件读取,
+# 不在接口脚本中写死连接信息。
+# =====================================================================
+
+# 数据库地址 (IP)
+host: "127.0.0.1"
+port: 5432
+database: "trypost"
+
+# 连接账号
+user: "postgres"
+password: "Touliwafo1"
+
+# 连接超时 (秒)
+connect_timeout: 5
+
+# =====================================================================
+# 表结构定义
+# =====================================================================
+tables:
+  # -------------------------------------------------------------------
+  # users: 用户表
+  # -------------------------------------------------------------------
+  users:
+    columns:
+      id:
+        type: "INTEGER"
+        generated: "ALWAYS AS IDENTITY"
+        primary_key: true
+        nullable: false
+      username:
+        type: "VARCHAR(50)"
+        nullable: false
+        unique: false        # 允许重复
+      email:
+        type: "VARCHAR(255)"
+        nullable: false
+        unique: true         # 不可重复
+      password_hash:
+        type: "TEXT"
+        nullable: false      # 由 argon2 PasswordHasher 生成
+      created_at:
+        type: "TIMESTAMPTZ"
+        default: "CURRENT_TIMESTAMP"
+      updated_at:
+        type: "TIMESTAMPTZ"
+        default: "CURRENT_TIMESTAMP"
+
+  # -------------------------------------------------------------------
+  # datasets: 数据集表
+  # -------------------------------------------------------------------
+  datasets:
+    columns:
+      id:
+        type: "BIGINT"
+        generated: "ALWAYS AS IDENTITY"
+        primary_key: true
+        nullable: false
+      dataset_name:
+        type: "VARCHAR(255)"
+        nullable: false
+        unique: true         # 不可重复
+      submitter_id:
+        type: "INTEGER"
+        references:          # 外键 -> users.id
+          table: "users"
+          column: "id"
+      submit_at:
+        type: "TIMESTAMPTZ"
+        default: "CURRENT_TIMESTAMP"
+      succeed_at:
+        type: "TIMESTAMPTZ"
+        default: null        # 无默认值
+      status:
+        type: "TEXT"
+        default: "queued"
+        allowed_values:      # 可选值
+          - "queued"
+          - "downloading"
+          - "succeed"
+          - "error"
+
+  # -------------------------------------------------------------------
+  # samples: 样本表
+  # -------------------------------------------------------------------
+  samples:
+    columns:
+      id:
+        type: "BIGINT"
+        generated: "ALWAYS AS IDENTITY"
+        primary_key: true
+        nullable: false
+      sample_name:
+        type: "VARCHAR(255)"
+        nullable: false
+        unique: false        # 允许重复
+      dataset_id:
+        type: "BIGINT"
+        references:          # 外键 -> datasets.id
+          table: "datasets"
+          column: "id"
+      created_at:
+        type: "TIMESTAMPTZ"
+        default: "CURRENT_TIMESTAMP"
+    constraints:
+      dataset_sample_unique:
+        type: "UNIQUE"
+        columns:
+          - "dataset_id"
+          - "sample_name"    # 同一数据集内样本名不可重复
+
+  # -------------------------------------------------------------------
+  # analyses: 分析任务表 (字段信息待补充)
+  # -------------------------------------------------------------------
+  analyses:
+    columns: {}

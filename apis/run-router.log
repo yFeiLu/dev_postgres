@@ -1,0 +1,12 @@
+nohup: 忽略输入
+INFO:     Started server process [1594346]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20088 (Press CTRL+C to quit)
+INFO:     10.3.1.89:61935 - "GET /datasets?user_id=10&page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     10.3.1.89:62822 - "OPTIONS /datasets/search HTTP/1.1" 200 OK
+INFO:     10.3.1.89:62822 - "POST /datasets/search HTTP/1.1" 200 OK
+INFO:     10.3.1.89:62822 - "POST /datasets/search HTTP/1.1" 200 OK
+INFO:     10.3.1.89:62822 - "POST /datasets/search HTTP/1.1" 200 OK
+INFO:     10.3.1.89:64080 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.3.1.89:64080 - "GET /openapi.json HTTP/1.1" 200 OK

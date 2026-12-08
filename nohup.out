@@ -1,0 +1,16 @@
+
+        Edit postgres.py in your browser 📝
+
+        ➜  URL: http://0.0.0.0:40401?access_token=ifxq8LS6z8Z5Ei3YwaC6gQ
+        ➜  Network: http://192.168.2.12:40401?access_token=ifxq8LS6z8Z5Ei3YwaC6gQ
+
+[W 261119 14:55:37 health:455] Neither nvidia-smi nor rocm-smi succeeded, cannot get GPU stats
+[W 261119 14:57:38 errors:75] Server does not have a formatter. Please install ruff
+  × No solution found when resolving dependencies for split (markers:
+  │ python_full_version >= '3.14' and sys_platform == 'win32'):
+  ╰─▶ Because imp was not found in the package registry and your project
+      depends on imp, we can conclude that your project's requirements are
+      unsatisfiable.
+
+hint: While the active Python version is 3.12, the resolution failed for other Python versions supported by your project. Consider limiting your project's supported Python versions using `requires-python`.
+hint: If you want to add the package regardless of the failed resolution, provide the `--frozen` flag to skip locking and syncing

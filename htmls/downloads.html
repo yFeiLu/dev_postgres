@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数据下载 · NMOP 多组学分析平台</title>
+  <style>
+    :root {
+      --brand: #ff6e1f;
+      --brand-90: rgba(255, 110, 31, 0.90);
+      --brand-70: rgba(255, 110, 31, 0.70);
+      --brand-45: rgba(255, 110, 31, 0.45);
+      --brand-35: rgba(255, 110, 31, 0.35);
+      --brand-18: rgba(255, 110, 31, 0.18);
+      --brand-10: rgba(255, 110, 31, 0.10);
+      --brand-06: rgba(255, 110, 31, 0.06);
+      --ink: #2b211c;
+      --ink-soft: #7a6a61;
+      --ink-faint: #a08d81;
+      --line: rgba(255, 110, 31, 0.22);
+      --surface: rgba(255, 255, 255, 0.88);
+      --danger: #c93a1b;
+      --success: #1f8a55;
+      --warning: #b7791f;
+      --radius: 18px;
+      --shadow: 0 24px 60px -30px rgba(120, 60, 20, 0.4);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
+        -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(58rem 58rem at 8% -12%, rgba(255, 110, 31, 0.20), transparent 62%),
+        radial-gradient(50rem 50rem at 112% 112%, rgba(255, 110, 31, 0.14), transparent 64%),
+        linear-gradient(160deg, #fff8f3 0%, #fdf1e8 46%, #fbe9dd 100%);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    body.modal-open { overflow: hidden; }
+
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(2px);
+      z-index: 0;
+    }
+    .bg-orb.one {
+      width: 320px; height: 320px;
+      top: -120px; right: -80px;
+      background: radial-gradient(circle at 30% 30%, var(--brand-35), transparent 68%);
+    }
+    .bg-orb.two {
+      width: 460px; height: 460px;
+      bottom: -200px; left: -160px;
+      background: radial-gradient(circle at 60% 40%, var(--brand-18), transparent 70%);
+    }
+
+    /* 顶栏 */
+    .topbar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      background: rgba(255, 250, 246, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 42px; height: 42px; flex: 0 0 42px;
+      border-radius: 12px;
+      display: grid; place-items: center;
+      color: #fff; font-weight: 700; font-size: 14px; letter-spacing: 0.4px;
+      background: linear-gradient(135deg, var(--brand), #ff8f4d);
+      box-shadow: 0 10px 22px -10px var(--brand-70);
+    }
+    .brand-text { line-height: 1.25; }
+    .brand-text strong { display: block; font-size: 16px; letter-spacing: 0.2px; }
+    .brand-text span { font-size: 12px; color: var(--ink-soft); }
+
+    .user-area { display: flex; align-items: center; gap: 12px; }
+    .user-chip {
+      display: flex; align-items: center; gap: 10px;
+      padding: 5px 12px 5px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--brand-18);
+      box-shadow: 0 6px 18px -12px rgba(120, 60, 20, 0.45);
+    }
+    .avatar {
+      width: 34px; height: 34px; flex: 0 0 34px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 14px; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, var(--brand-90), rgba(255, 150, 85, 0.92));
+      text-transform: uppercase;
+    }
+    .user-meta { line-height: 1.2; }
+    .user-meta .label { display: block; font-size: 10.5px; color: var(--ink-faint); letter-spacing: 0.4px; }
+    .user-meta .name {
+      display: block; font-size: 13.5px; font-weight: 600;
+      max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .btn-logout {
+      height: 38px; padding: 0 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--brand-35);
+      background: var(--brand-06);
+      color: var(--brand);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+    .btn-logout:hover { background: var(--brand-10); border-color: var(--brand-70); }
+    .btn-logout:active { transform: translateY(1px); }
+    .btn-logout:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 2px; }
+
+    /* 主体 */
+    .page {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 28px 34px;
+    }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-bottom: 16px;
+      color: var(--ink-soft);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 0.18s;
+    }
+    .back-link:hover { color: var(--brand); }
+    .back-link:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 3px; border-radius: 5px; }
+
+    .page-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 20px; margin-bottom: 24px;
+    }
+    .page-head h1 {
+      margin: 0 0 8px;
+      font-size: 32px; line-height: 1.2; letter-spacing: -0.5px;
+    }
+    .page-head p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+
+    .btn {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 11px;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: background 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.12s, opacity 0.18s;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { cursor: not-allowed; opacity: 0.55; }
+    .btn:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 2px; }
+    .btn svg { width: 15px; height: 15px; }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand-90), rgba(255, 140, 70, 0.92));
+      box-shadow: 0 14px 26px -16px var(--brand-70);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--brand), #ff8f4d);
+      box-shadow: 0 16px 30px -12px var(--brand-70);
+    }
+    .btn-light {
+      color: var(--brand);
+      background: var(--brand-06);
+      border-color: var(--brand-35);
+    }
+    .btn-light:hover:not(:disabled) { background: var(--brand-10); border-color: var(--brand-70); }
+    .btn-plain {
+      color: var(--ink-soft);
+      background: rgba(255, 255, 255, 0.7);
+      border-color: rgba(122, 106, 97, 0.2);
+    }
+    .btn-plain:hover:not(:disabled) { background: #fff; border-color: rgba(122, 106, 97, 0.36); }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .action-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 24px 26px;
+      margin-bottom: 20px;
+    }
+    .action-card h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.2px; }
+    .action-card p { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+
+    .data-card { padding: 0; overflow: hidden; }
+
+    .data-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 26px 18px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .data-head h2 { margin: 0 0 5px; font-size: 18px; letter-spacing: -0.2px; }
+    .data-head p { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* 搜索区 */
+    .search-panel {
+      padding: 20px 26px 22px;
+      background: linear-gradient(180deg, var(--brand-06), rgba(255, 255, 255, 0));
+      border-bottom: 1px dashed var(--line);
+      animation: fade 0.2s ease both;
+    }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    .search-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px 16px;
+      align-items: end;
+    }
+    .search-field { min-width: 0; }
+    .search-field.wide { grid-column: span 2; }
+    .search-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5d4e45;
+      margin-bottom: 6px;
+    }
+    .search-field input[type="text"],
+    .search-field input[type="date"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      font-size: 13px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.8);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    }
+    .search-field input:hover { border-color: var(--brand-35); }
+    .search-field input:focus {
+      border-color: var(--brand-70);
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--brand-10);
+    }
+
+    .status-checks { display: flex; flex-wrap: wrap; gap: 8px 14px; min-height: 40px; align-items: center; }
+    .check {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; color: var(--ink-soft);
+      cursor: pointer; white-space: nowrap;
+    }
+    .check input { accent-color: var(--brand); width: 15px; height: 15px; cursor: pointer; }
+    .check .swatch { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+    .check.succeed .swatch { background: var(--success); }
+    .check.error .swatch { background: var(--danger); }
+
+    .search-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* 表格 */
+    .list-message {
+      margin: 16px 26px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--danger);
+      background: rgba(201, 58, 27, 0.07);
+      border: 1px solid rgba(201, 58, 27, 0.22);
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    thead th {
+      padding: 12px 26px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      color: var(--ink-soft);
+      background: var(--brand-06);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 15px 26px;
+      font-size: 13.5px;
+      color: var(--ink);
+      border-bottom: 1px solid rgba(255, 110, 31, 0.10);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: rgba(255, 110, 31, 0.035); }
+    td.dataset-name { font-weight: 600; word-break: break-word; }
+    td.time-cell { color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .empty-cell { text-align: center; color: var(--ink-faint); padding: 46px 20px !important; }
+    .loading-cell { text-align: center; color: var(--ink-soft); padding: 42px 20px !important; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      border: 1px solid transparent;
+    }
+    .status-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-badge.succeed {
+      color: var(--success);
+      background: rgba(31, 138, 85, 0.09);
+      border-color: rgba(31, 138, 85, 0.24);
+    }
+    .status-badge.error {
+      color: var(--danger);
+      background: rgba(201, 58, 27, 0.08);
+      border-color: rgba(201, 58, 27, 0.24);
+    }
+    .status-badge.pending {
+      color: var(--warning);
+      background: rgba(183, 121, 31, 0.10);
+      border-color: rgba(183, 121, 31, 0.26);
+    }
+
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 26px;
+      border-top: 1px dashed var(--line);
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+    .pager { display: flex; gap: 8px; }
+    .pager .btn { height: 34px; padding: 0 13px; font-size: 12.5px; border-radius: 9px; }
+
+    /* 弹窗 */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(43, 33, 28, 0.38);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      animation: fade 0.18s ease both;
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      background: #fffaf6;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow: 0 32px 70px -28px rgba(70, 35, 12, 0.55);
+      animation: pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 22px 24px 0;
+    }
+    .modal-head h2 { margin: 0 0 5px; font-size: 20px; letter-spacing: -0.3px; }
+    .modal-head p { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
+    .modal-close {
+      width: 32px; height: 32px;
+      border: 0; border-radius: 9px;
+      background: var(--brand-06);
+      color: var(--ink-soft);
+      font-size: 20px; line-height: 1;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+    }
+    .modal-close:hover { background: var(--brand-10); color: var(--brand); }
+    .modal-close:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 1px; }
+
+    .modal form { padding: 20px 24px 24px; }
+    .form-field { margin-bottom: 18px; }
+    .form-field > label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #5d4e45;
+      margin-bottom: 7px;
+    }
+    .form-field .required { color: var(--brand); margin-left: 2px; }
+    .form-field input[type="text"] {
+      width: 100%; height: 44px;
+      padding: 0 13px;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 11px;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .form-field input[type="text"]:focus {
+      border-color: var(--brand-70);
+      box-shadow: 0 0 0 3px var(--brand-10);
+    }
+    .form-field input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      background: #fff;
+      border: 1.5px dashed var(--brand-35);
+      border-radius: 11px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .form-field input[type="file"]::file-selector-button {
+      margin-right: 10px;
+      padding: 7px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--brand-10);
+      color: var(--brand);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .form-field input[type="file"]:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 2px; }
+    .field-hint { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-faint); line-height: 1.5; }
+    .field-error { display: none; margin: 6px 0 0; font-size: 12px; color: var(--danger); }
+    .form-field.invalid input[type="text"] { border-color: rgba(201, 58, 27, 0.65); box-shadow: 0 0 0 3px rgba(201, 58, 27, 0.08); }
+    .form-field.invalid input[type="file"] { border-color: rgba(201, 58, 27, 0.55); }
+    .form-field.invalid .field-error { display: block; }
+
+    .radio-group { display: flex; gap: 12px; flex-wrap: wrap; }
+    .radio {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.7);
+      font-size: 13px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
+    }
+    .radio:hover { border-color: var(--brand-35); }
+    .radio input { accent-color: var(--brand); cursor: pointer; }
+    .radio:has(input:checked) {
+      color: var(--brand);
+      border-color: var(--brand-70);
+      background: var(--brand-06);
+      font-weight: 600;
+    }
+
+    .modal-status {
+      display: none;
+      margin: 0 0 16px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--danger);
+      background: rgba(201, 58, 27, 0.07);
+      border: 1px solid rgba(201, 58, 27, 0.22);
+      word-break: break-word;
+    }
+    .modal-status.show { display: block; }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      border-top-color: #fff;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .btn.loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 轻提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 34px;
+      transform: translate(-50%, 16px);
+      z-index: 40;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      color: #7a4a22;
+      background: rgba(255, 250, 246, 0.97);
+      border: 1px solid var(--brand-35);
+      box-shadow: 0 18px 40px -18px rgba(120, 60, 20, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .page-footer {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 28px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+    .page-footer .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--brand-70);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    @media (max-width: 900px) {
+      .search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .search-field.wide { grid-column: span 2; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar-inner { padding: 14px 20px; }
+      .user-meta { display: none; }
+      .user-chip { padding: 4px; }
+      .page { padding: 26px 20px 28px; }
+      .page-head h1 { font-size: 27px; }
+      .action-card { flex-direction: column; align-items: flex-start; }
+      .data-head { flex-direction: column; align-items: flex-start; padding: 20px 20px 16px; }
+      .toolbar { width: 100%; }
+      .search-panel { padding: 18px 20px; }
+      .search-grid { grid-template-columns: 1fr; }
+      .search-field.wide { grid-column: span 1; }
+      .search-actions { justify-content: stretch; }
+      .search-actions .btn { flex: 1; }
+      thead th, tbody td { padding-left: 20px; padding-right: 20px; }
+      .table-footer { padding: 14px 20px; flex-wrap: wrap; }
+      .page-footer { padding: 0 20px 22px; flex-wrap: wrap; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orb one" aria-hidden="true"></div>
+  <div class="bg-orb two" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">NMOP</div>
+        <div class="brand-text">
+          <strong>NMOP</strong>
+          <span>多组学分析平台</span>
+        </div>
+      </div>
+
+      <div class="user-area">
+        <div class="user-chip" title="当前登录用户">
+          <span class="avatar" id="user-avatar" aria-hidden="true">U</span>
+          <span class="user-meta">
+            <span class="label">当前用户</span>
+            <span class="name" id="user-name">用户</span>
+          </span>
+        </div>
+        <button type="button" class="btn-logout" id="btn-logout">退出登录</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <a class="back-link" id="back-to-dashboard" href="dashboard.html">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5"></path><path d="m11 18-6-6 6-6"></path>
+      </svg>
+      返回工作台
+    </a>
+
+    <div class="page-head">
+      <div>
+        <h1>数据下载</h1>
+        <p>提交数据下载任务，查看当前用户的下载进度与历史记录。</p>
+      </div>
+    </div>
+
+    <section class="card action-card" aria-label="功能区">
+      <div>
+        <h2>下载任务管理</h2>
+        <p>填写数据集编号、上传下载链接文件并选择格式类型，即可提交新的下载任务。</p>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-open-submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14"></path><path d="M5 12h14"></path>
+        </svg>
+        提交下载任务
+      </button>
+    </section>
+
+    <section class="card data-card" aria-label="数据展示区">
+      <div class="data-head">
+        <div>
+          <h2>任务列表</h2>
+          <p>按提交时间从新到旧排列，每页 10 条记录。</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-light" id="btn-refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <path d="M21 3v6h-6"></path>
+            </svg>
+            刷新
+          </button>
+          <button type="button" class="btn btn-light" id="btn-search-toggle"
+                  aria-expanded="false" aria-controls="search-panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            搜索
+          </button>
+        </div>
+      </div>
+
+      <div class="search-panel" id="search-panel" hidden>
+        <form id="search-form">
+          <div class="search-grid">
+            <div class="search-field">
+              <label for="search-name">数据集</label>
+              <input type="text" id="search-name" placeholder="按数据集名称模糊检索" autocomplete="off" />
+            </div>
+            <div class="search-field">
+              <label for="search-submit-start">提交日期（起）</label>
+              <input type="date" id="search-submit-start" />
+            </div>
+            <div class="search-field">
+              <label for="search-submit-end">提交日期（止）</label>
+              <input type="date" id="search-submit-end" />
+            </div>
+            <div class="search-field">
+              <label for="search-succeed-start">完成日期（起）</label>
+              <input type="date" id="search-succeed-start" />
+            </div>
+            <div class="search-field">
+              <label for="search-succeed-end">完成日期（止）</label>
+              <input type="date" id="search-succeed-end" />
+            </div>
+            <div class="search-field wide">
+              <label>任务状态</label>
+              <div class="status-checks">
+                <label class="check"><input type="checkbox" name="status" value="queued" /><span class="swatch"></span>queued</label>
+                <label class="check"><input type="checkbox" name="status" value="downloading" /><span class="swatch"></span>downloading</label>
+                <label class="check succeed"><input type="checkbox" name="status" value="succeed" /><span class="swatch"></span>succeed</label>
+                <label class="check error"><input type="checkbox" name="status" value="error" /><span class="swatch"></span>error</label>
+              </div>
+            </div>
+            <div class="search-field search-actions">
+              <button type="button" class="btn btn-plain" id="btn-reset-search">重置</button>
+              <button type="submit" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="m20 20-3.5-3.5"></path>
+                </svg>
+                查询
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="list-message" id="list-message" hidden></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">数据集</th>
+              <th scope="col">提交时间</th>
+              <th scope="col">完成时间</th>
+              <th scope="col">任务状态</th>
+            </tr>
+          </thead>
+          <tbody id="dataset-tbody">
+            <tr><td colspan="4" class="loading-cell">正在加载…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-footer">
+        <span id="page-info">第 1 / 1 页 · 共 0 条</span>
+        <div class="pager">
+          <button type="button" class="btn btn-plain" id="btn-prev" disabled>上一页</button>
+          <button type="button" class="btn btn-plain" id="btn-next" disabled>下一页</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <span><span class="dot" aria-hidden="true"></span>仅限内网访问</span>
+    <span>NMOP · v0.1 · 测试环境</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 提交下载任务弹窗 -->
+  <div class="modal-mask" id="submit-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+      <div class="modal-head">
+        <div>
+          <h2 id="modal-title">提交下载任务</h2>
+          <p id="modal-desc">填写参数后提交，任务状态默认为 queued。</p>
+        </div>
+        <button type="button" class="modal-close" id="btn-close-modal" aria-label="关闭">×</button>
+      </div>
+
+      <form id="submit-form" novalidate>
+        <div class="form-field" id="dataset-name-field">
+          <label for="dataset-name-input">数据集编号<span class="required">*</span></label>
+          <input type="text" id="dataset-name-input" name="dataset_name"
+                 placeholder="例如 GSE12345" maxlength="255" autocomplete="off" />
+          <p class="field-hint">对应 datasets.dataset_name，全局不可重复。</p>
+          <p class="field-error" id="dataset-name-error">请输入数据集编号</p>
+        </div>
+
+        <div class="form-field" id="link-file-field">
+          <label for="link-file-input">下载链接文件<span class="required">*</span></label>
+          <input type="file" id="link-file-input" name="link_file"
+                 accept=".txt,.csv,.tsv,.list,.lst,.url,text/plain" />
+          <p class="field-hint" id="file-name-hint">支持文本文件，当前仅在前端使用，暂不落库。</p>
+          <p class="field-error" id="link-file-error">请选择下载链接文件</p>
+        </div>
+
+        <div class="form-field">
+          <label>格式类型<span class="required">*</span></label>
+          <div class="radio-group">
+            <label class="radio"><input type="radio" name="format_type" value="tar" checked /> tar</label>
+            <label class="radio"><input type="radio" name="format_type" value="directory" /> directory</label>
+          </div>
+          <p class="field-hint">默认选择 tar。</p>
+        </div>
+
+        <div class="modal-status" id="modal-status" role="alert"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-plain" id="btn-cancel-modal">取消</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-task">
+            <span class="spinner" aria-hidden="true"></span>
+            提交任务
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="config.routes.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const ROUTES = window.NMOP_ROUTES || {};
+      const API_BASE = ROUTES.apiBase || "";
+      const ENDPOINTS = ROUTES.endpoints || {};
+      const PAGES = ROUTES.pages || {};
+      const LOGIN_URL = PAGES.login || "login.html";
+      const DASHBOARD_URL = PAGES.dashboard || "dashboard.html";
+      const PAGE_SIZE = 10;
+
+      function readSession(key) {
+        try { return sessionStorage.getItem(key) || ""; } catch (_) { return ""; }
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const username = (readSession("nmop.username") || urlParams.get("username") || "访客").trim();
+      const userId = (readSession("nmop.user_id") || urlParams.get("user_id") || "").trim();
+
+      // 缺少用户 ID 时回到登录页
+      if (!userId) {
+        window.location.replace(LOGIN_URL);
+        return;
+      }
+
+      // 顶部用户信息
+      const userNameEl = document.getElementById("user-name");
+      const avatarEl = document.getElementById("user-avatar");
+      userNameEl.textContent = username;
+      avatarEl.textContent = Array.from(username || "U")[0].toUpperCase();
+      document.title = username + " · 数据下载 · NMOP";
+
+      const backLink = document.getElementById("back-to-dashboard");
+      backLink.href = DASHBOARD_URL + "?username=" + encodeURIComponent(username)
+        + "&user_id=" + encodeURIComponent(userId);
+
+      document.getElementById("btn-logout").addEventListener("click", function () {
+        try {
+          sessionStorage.removeItem("nmop.username");
+          sessionStorage.removeItem("nmop.email");
+          sessionStorage.removeItem("nmop.user_id");
+        } catch (_) { /* ignore */ }
+        window.location.href = LOGIN_URL;
+      });
+
+      // DOM
+      const tbody = document.getElementById("dataset-tbody");
+      const pageInfo = document.getElementById("page-info");
+      const prevBtn = document.getElementById("btn-prev");
+      const nextBtn = document.getElementById("btn-next");
+      const refreshBtn = document.getElementById("btn-refresh");
+      const searchToggleBtn = document.getElementById("btn-search-toggle");
+      const searchPanel = document.getElementById("search-panel");
+      const searchForm = document.getElementById("search-form");
+      const resetSearchBtn = document.getElementById("btn-reset-search");
+      const listMessage = document.getElementById("list-message");
+
+      const modal = document.getElementById("submit-modal");
+      const openModalBtn = document.getElementById("btn-open-submit");
+      const closeModalBtn = document.getElementById("btn-close-modal");
+      const cancelModalBtn = document.getElementById("btn-cancel-modal");
+      const submitForm = document.getElementById("submit-form");
+      const datasetNameInput = document.getElementById("dataset-name-input");
+      const datasetNameField = document.getElementById("dataset-name-field");
+      const linkFileInput = document.getElementById("link-file-input");
+      const linkFileField = document.getElementById("link-file-field");
+      const fileNameHint = document.getElementById("file-name-hint");
+      const modalStatus = document.getElementById("modal-status");
+      const submitTaskBtn = document.getElementById("btn-submit-task");
+
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+
+      const state = {
+        mode: "user",       // "user" | "search"
+        page: 1,
+        total: 0,
+        totalPages: 1,
+        loading: false,
+        filters: null
+      };
+
+      const STATUS_META = {
+        queued: { label: "排队中", className: "pending" },
+        downloading: { label: "下载中", className: "pending" },
+        succeed: { label: "已完成", className: "succeed" },
+        error: { label: "失败", className: "error" }
+      };
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove("show");
+        }, 2400);
+      }
+
+      function showListError(message) {
+        listMessage.textContent = message;
+        listMessage.hidden = false;
+      }
+
+      function clearListError() {
+        listMessage.textContent = "";
+        listMessage.hidden = true;
+      }
+
+      function formatTime(value) {
+        if (!value) return "—";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return String(value);
+        const pad = function (n) { return String(n).padStart(2, "0"); };
+        return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate())
+          + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+      }
+
+      async function apiRequest(path, options) {
+        options = options || {};
+        if (!API_BASE || !path) {
+          throw new Error("接口配置缺失，请检查 config.routes.js");
+        }
+
+        const headers = {};
+        if (options.body) headers["Content-Type"] = "application/json";
+
+        let res;
+        try {
+          res = await fetch(API_BASE + path, {
+            method: options.method || "GET",
+            headers: headers,
+            body: options.body
+          });
+        } catch (_) {
+          throw new Error("无法连接服务器，请确认 " + API_BASE + " 可访问。");
+        }
+
+        let data = null;
+        const text = await res.text();
+        if (text) {
+          try { data = JSON.parse(text); } catch (_) { data = text; }
+        }
+
+        const businessError = data && typeof data === "object"
+          && typeof data.code === "number" && data.code !== 200;
+
+        if (!res.ok || businessError) {
+          let detail = "HTTP " + res.status;
+          if (data && typeof data === "object") {
+            detail = data.message || data.detail || data.error || detail;
+          } else if (typeof data === "string" && data.trim()) {
+            detail = data.trim();
+          }
+          throw new Error(detail);
+        }
+
+        return data && typeof data === "object" ? (data.data || {}) : {};
+      }
+
+      function setLoading(loading) {
+        state.loading = loading;
+        refreshBtn.disabled = loading;
+        prevBtn.disabled = loading || state.page <= 1;
+        nextBtn.disabled = loading || state.page >= state.totalPages;
+
+        if (loading) {
+          tbody.innerHTML = '<tr><td colspan="4" class="loading-cell">正在加载…</td></tr>';
+        }
+      }
+
+      function renderRows(items) {
+        tbody.replaceChildren();
+
+        if (!items || items.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 4;
+          td.className = "empty-cell";
+          td.textContent = "暂无下载任务";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        items.forEach(function (item) {
+          const tr = document.createElement("tr");
+
+          const nameTd = document.createElement("td");
+          nameTd.className = "dataset-name";
+          nameTd.textContent = item.dataset_name || "—";
+
+          const submitTd = document.createElement("td");
+          submitTd.className = "time-cell";
+          submitTd.textContent = formatTime(item.submit_at);
+
+          const succeedTd = document.createElement("td");
+          succeedTd.className = "time-cell";
+          succeedTd.textContent = formatTime(item.succeed_at);
+
+          const statusTd = document.createElement("td");
+          const badge = document.createElement("span");
+          const meta = STATUS_META[item.status] || { label: item.status, className: "pending" };
+          badge.className = "status-badge " + meta.className;
+          badge.textContent = item.status || "unknown";
+          badge.title = meta.label;
+          statusTd.appendChild(badge);
+
+          tr.appendChild(nameTd);
+          tr.appendChild(submitTd);
+          tr.appendChild(succeedTd);
+          tr.appendChild(statusTd);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderPager() {
+        pageInfo.textContent = "第 " + state.page + " / " + state.totalPages
+          + " 页 · 共 " + state.total + " 条";
+        prevBtn.disabled = state.loading || state.page <= 1;
+        nextBtn.disabled = state.loading || state.page >= state.totalPages;
+      }
+
+      async function loadPage(page) {
+        clearListError();
+        setLoading(true);
+
+        try {
+          let data;
+          if (state.mode === "search" && state.filters) {
+            const payload = Object.assign({}, state.filters, {
+              user_id: Number(userId),
+              page: page,
+              page_size: PAGE_SIZE
+            });
+            data = await apiRequest(ENDPOINTS.datasetsSearch, {
+              method: "POST",
+              body: JSON.stringify(payload)
+            });
+          } else {
+            const query = new URLSearchParams({
+              user_id: userId,
+              page: String(page),
+              page_size: String(PAGE_SIZE)
+            });
+            data = await apiRequest(ENDPOINTS.datasets + "?" + query.toString(), {
+              method: "GET"
+            });
+          }
+
+          state.page = Number(data.page) || page;
+          state.total = Number(data.total) || 0;
+          state.totalPages = Number(data.total_pages) || 1;
+
+          renderRows(data.items || []);
+          renderPager();
+        } catch (err) {
+          state.total = 0;
+          state.totalPages = 1;
+          renderRows([]);
+          renderPager();
+          showListError(err.message || "查询失败，请稍后重试。");
+        } finally {
+          state.loading = false;
+          setLoading(false);
+          renderPager();
+        }
+      }
+
+      // ------------------------- 刷新 / 搜索 -------------------------
+      refreshBtn.addEventListener("click", function () {
+        state.mode = "user";
+        state.filters = null;
+        state.page = 1;
+        resetSearchForm();
+        closeSearchPanel();
+        loadPage(1);
+      });
+
+      function openSearchPanel() {
+        searchPanel.hidden = false;
+        searchToggleBtn.setAttribute("aria-expanded", "true");
+        searchToggleBtn.lastChild.textContent = " 收起搜索";
+      }
+
+      function closeSearchPanel() {
+        searchPanel.hidden = true;
+        searchToggleBtn.setAttribute("aria-expanded", "false");
+        searchToggleBtn.lastChild.textContent = " 搜索";
+      }
+
+      searchToggleBtn.addEventListener("click", function () {
+        if (searchPanel.hidden) openSearchPanel();
+        else closeSearchPanel();
+      });
+
+      // 日期选择精确到天: 起止分别转换为当天 00:00:00 与 23:59:59.999
+      function parseDateParts(value) {
+        if (!value) return null;
+        const parts = String(value).split("-").map(Number);
+        if (parts.length !== 3 || parts.some(function (n) { return Number.isNaN(n); })) {
+          return null;
+        }
+        const year = parts[0];
+        const month = parts[1];
+        const day = parts[2];
+        const date = new Date(year, month - 1, day, 0, 0, 0, 0);
+        if (
+          date.getFullYear() !== year ||
+          date.getMonth() !== month - 1 ||
+          date.getDate() !== day
+        ) {
+          return null;
+        }
+        return date;
+      }
+
+      function dateStartIso(value) {
+        const date = parseDateParts(value);
+        return date ? date.toISOString() : null;
+      }
+
+      function dateEndIso(value) {
+        const date = parseDateParts(value);
+        if (!date) return null;
+        date.setHours(23, 59, 59, 999);
+        return date.toISOString();
+      }
+
+      function collectFilters() {
+        const filters = {};
+
+        const name = document.getElementById("search-name").value.trim();
+        if (name) filters.dataset_name = name;
+
+        const submitStart = document.getElementById("search-submit-start").value;
+        const submitEnd = document.getElementById("search-submit-end").value;
+        const succeedStart = document.getElementById("search-succeed-start").value;
+        const succeedEnd = document.getElementById("search-succeed-end").value;
+
+        if (submitStart) filters.submit_start = dateStartIso(submitStart);
+        if (submitEnd) filters.submit_end = dateEndIso(submitEnd);
+        if (succeedStart) filters.succeed_start = dateStartIso(succeedStart);
+        if (succeedEnd) filters.succeed_end = dateEndIso(succeedEnd);
+
+        const statuses = Array.from(
+          document.querySelectorAll('input[name="status"]:checked')
+        ).map(function (input) { return input.value; });
+        if (statuses.length) filters.statuses = statuses;
+
+        return filters;
+      }
+
+      function validateRange(startId, endId, label) {
+        const start = document.getElementById(startId).value;
+        const end = document.getElementById(endId).value;
+        // date 输入的值格式为 YYYY-MM-DD, 字符串比较即可判断先后
+        if (start && end && start > end) {
+          showToast(label + "的起始日期不能晚于结束日期。");
+          return false;
+        }
+        return true;
+      }
+
+      searchForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!validateRange("search-submit-start", "search-submit-end", "提交时间")) return;
+        if (!validateRange("search-succeed-start", "search-succeed-end", "完成时间")) return;
+
+        state.mode = "search";
+        state.filters = collectFilters();
+        state.page = 1;
+        loadPage(1);
+      });
+
+      function resetSearchForm() {
+        searchForm.reset();
+      }
+
+      resetSearchBtn.addEventListener("click", function () {
+        resetSearchForm();
+        state.mode = "user";
+        state.filters = null;
+        state.page = 1;
+        loadPage(1);
+      });
+
+      // ------------------------- 分页 -------------------------
+      prevBtn.addEventListener("click", function () {
+        if (state.page > 1) loadPage(state.page - 1);
+      });
+
+      nextBtn.addEventListener("click", function () {
+        if (state.page < state.totalPages) loadPage(state.page + 1);
+      });
+
+      // ------------------------- 提交任务弹窗 -------------------------
+      let lastFocused = null;
+
+      function setModalError(message) {
+        modalStatus.textContent = message || "";
+        modalStatus.classList.toggle("show", Boolean(message));
+      }
+
+      function clearFieldErrors() {
+        datasetNameField.classList.remove("invalid");
+        linkFileField.classList.remove("invalid");
+      }
+
+      function openModal() {
+        lastFocused = document.activeElement;
+        setModalError("");
+        clearFieldErrors();
+        modal.hidden = false;
+        document.body.classList.add("modal-open");
+        window.setTimeout(function () { datasetNameInput.focus(); }, 30);
+      }
+
+      function closeModal() {
+        modal.hidden = true;
+        document.body.classList.remove("modal-open");
+        if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
+      }
+
+      openModalBtn.addEventListener("click", openModal);
+      closeModalBtn.addEventListener("click", closeModal);
+      cancelModalBtn.addEventListener("click", closeModal);
+
+      modal.addEventListener("mousedown", function (event) {
+        if (event.target === modal) closeModal();
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !modal.hidden) closeModal();
+      });
+
+      linkFileInput.addEventListener("change", function () {
+        if (linkFileInput.files && linkFileInput.files.length > 0) {
+          fileNameHint.textContent = "已选择：" + linkFileInput.files[0].name;
+          linkFileField.classList.remove("invalid");
+        } else {
+          fileNameHint.textContent = "支持文本文件，当前仅在前端使用，暂不落库。";
+        }
+      });
+
+      datasetNameInput.addEventListener("input", function () {
+        if (datasetNameInput.value.trim()) datasetNameField.classList.remove("invalid");
+      });
+
+      function setSubmitLoading(loading) {
+        submitTaskBtn.disabled = loading;
+        submitTaskBtn.classList.toggle("loading", loading);
+        closeModalBtn.disabled = loading;
+        cancelModalBtn.disabled = loading;
+      }
+
+      submitForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        clearFieldErrors();
+        setModalError("");
+
+        const datasetName = datasetNameInput.value.trim();
+        const hasFile = linkFileInput.files && linkFileInput.files.length > 0;
+
+        if (!datasetName) {
+          datasetNameField.classList.add("invalid");
+          datasetNameInput.focus();
+          return;
+        }
+        if (!hasFile) {
+          linkFileField.classList.add("invalid");
+          linkFileInput.focus();
+          return;
+        }
+
+        setSubmitLoading(true);
+        try {
+          await apiRequest(ENDPOINTS.datasets, {
+            method: "POST",
+            body: JSON.stringify({
+              dataset_name: datasetName,
+              user_id: Number(userId)
+            })
+          });
+
+          submitForm.reset();
+          fileNameHint.textContent = "支持文本文件，当前仅在前端使用，暂不落库。";
+          closeModal();
+          showToast("下载任务提交成功。");
+
+          state.mode = "user";
+          state.filters = null;
+          state.page = 1;
+          resetSearchForm();
+          await loadPage(1);
+        } catch (err) {
+          setModalError(err.message || "提交失败，请稍后重试。");
+        } finally {
+          setSubmitLoading(false);
+        }
+      });
+
+      // 初始加载
+      loadPage(1);
+    })();
+  </script>
+</body>
+</html>
