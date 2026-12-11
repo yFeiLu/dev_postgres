@@ -1,0 +1,12 @@
+# 存储参数
+TargetDatabase: "/home/novo/bioinfo/develop/task.postgresql_try/rawdata"
+TmpDir: "/home/novo/bioinfo/develop/task.postgresql_try/rawdata/metalinks"
+
+# 下载参数
+aria2_tool: "/usr/bin/aria2c"
+threads: 4
+chunks: 8
+
+# 解析参数
+fastq_suffix:
+  - "_1.fq.gz"

@@ -30,6 +30,10 @@ logger = logging.getLogger("nmop.app")
 APIS_DIR = Path(__file__).resolve().parent
 ROUTER_GLOB = "router-*.py"
 
+# 路由模块通过 importlib 按文件加载, 需要确保能 import 同目录的公共模块
+if str(APIS_DIR) not in sys.path:
+    sys.path.insert(0, str(APIS_DIR))
+
 
 def load_module_from_path(path: Path) -> ModuleType:
     """按文件路径加载模块.
@@ -87,6 +91,7 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Content-Disposition"],
     )
 
     register_routers(application)

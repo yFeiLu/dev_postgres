@@ -16,8 +16,17 @@ password: "Touliwafo1"
 # 连接超时 (秒)
 connect_timeout: 5
 
+# 超级管理员用户 ID
+# 该 ID 对应的用户查询数据集/样本时不受 submitter_id 限制, 可查看所有用户数据
+admin_user_id: 26
+
 # =====================================================================
 # 表结构定义
+# ---------------------------------------------------------------------
+# 字段默认值:
+#   default: <字面值>       -> 例如 default: "queued"
+#   default_sql: <SQL表达式> -> 例如 default_sql: "CURRENT_TIMESTAMP"
+# allowed_values 会生成 CHECK 约束; references 会生成外键约束.
 # =====================================================================
 tables:
   # -------------------------------------------------------------------
@@ -43,10 +52,10 @@ tables:
         nullable: false      # 由 argon2 PasswordHasher 生成
       created_at:
         type: "TIMESTAMPTZ"
-        default: "CURRENT_TIMESTAMP"
+        default_sql: "CURRENT_TIMESTAMP"
       updated_at:
         type: "TIMESTAMPTZ"
-        default: "CURRENT_TIMESTAMP"
+        default_sql: "CURRENT_TIMESTAMP"
 
   # -------------------------------------------------------------------
   # datasets: 数据集表
@@ -69,7 +78,7 @@ tables:
           column: "id"
       submit_at:
         type: "TIMESTAMPTZ"
-        default: "CURRENT_TIMESTAMP"
+        default_sql: "CURRENT_TIMESTAMP"
       succeed_at:
         type: "TIMESTAMPTZ"
         default: null        # 无默认值
@@ -103,7 +112,16 @@ tables:
           column: "id"
       created_at:
         type: "TIMESTAMPTZ"
-        default: "CURRENT_TIMESTAMP"
+        default_sql: "CURRENT_TIMESTAMP"
+      method:
+        type: "TEXT"
+        default: ""
+      size:
+        type: "TEXT"
+        default: ""
+      md5:
+        type: "TEXT"
+        default: ""
     constraints:
       dataset_sample_unique:
         type: "UNIQUE"

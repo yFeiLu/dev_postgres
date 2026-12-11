@@ -5,31 +5,39 @@
     GET  /datasets          查询当前用户的全部数据集 (分页)
     POST /datasets/search   按条件精确查询当前用户的数据集 (分页)
 
-数据库连接参数全部从 ``apis/config.postgres.yaml`` 读取, 通过 psycopg2 连接.
+数据库连接与操作统一由 ``postgres_operation.Operator`` 提供.
 本模块只定义路由, 由 ``apis/app.py`` 聚合后统一提供正式 API 服务.
 """
 
 from __future__ import annotations
 
+import io
 import logging
 import math
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
-import psycopg2
-import yaml
 from fastapi import APIRouter, Query
-from fastapi.responses import JSONResponse
-from psycopg2.extras import RealDictCursor
+from fastapi.responses import JSONResponse, StreamingResponse
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from pydantic import BaseModel, Field
+
+from postgres_operation import (
+    DATASET_STATUSES,
+    ConfigurationError,
+    DatabaseError,
+    DuplicateRecordError,
+    ForeignKeyViolationError,
+    Operator,
+    RecordNotFoundError,
+    load_config,
+)
 
 logger = logging.getLogger("nmop.datasets")
 
-BASE_DIR = Path(__file__).resolve().parent
-CONFIG_PATH = BASE_DIR / "config.postgres.yaml"
-
-ALLOWED_STATUSES = ("queued", "downloading", "succeed", "error")
+ALLOWED_STATUSES = DATASET_STATUSES
 
 router = APIRouter(tags=["datasets"])
 
@@ -45,6 +53,8 @@ class DatasetCreateRequest(BaseModel):
 class DatasetSearchRequest(BaseModel):
     user_id: int = 0
     dataset_name: str | None = None
+    submitter_name: str | None = None
+    submitter_id: int | None = None
     submit_start: datetime | None = None
     submit_end: datetime | None = None
     succeed_start: datetime | None = None
@@ -52,54 +62,6 @@ class DatasetSearchRequest(BaseModel):
     statuses: list[str] = Field(default_factory=list)
     page: int = 1
     page_size: int = 10
-
-
-# ---------------------------------------------------------------------------
-# 配置与数据库连接
-# ---------------------------------------------------------------------------
-def load_db_config() -> dict[str, Any]:
-    """从 config.postgres.yaml 读取数据库连接参数."""
-    if not CONFIG_PATH.is_file():
-        raise RuntimeError(f"数据库配置文件不存在: {CONFIG_PATH}")
-
-    with CONFIG_PATH.open("r", encoding="utf-8") as fh:
-        config = yaml.safe_load(fh) or {}
-
-    if not isinstance(config, dict):
-        raise RuntimeError("数据库配置文件格式错误, 应为 YAML 映射")
-
-    host = config.get("host") or config.get("ip")
-    port = config.get("port")
-    database = config.get("database")
-    user = config.get("user")
-    password = config.get("password")
-
-    missing = [
-        name for name, value in (
-            ("host (或 ip)", host),
-            ("port", port),
-            ("database", database),
-            ("user", user),
-            ("password", password),
-        )
-        if value in (None, "")
-    ]
-    if missing:
-        raise RuntimeError("数据库配置缺少字段: " + ", ".join(missing))
-
-    return {
-        "host": str(host),
-        "port": int(port),
-        "dbname": str(database),
-        "user": str(user),
-        "password": str(password),
-        "connect_timeout": int(config.get("connect_timeout", 5)),
-    }
-
-
-def get_connection() -> psycopg2.extensions.connection:
-    """创建一个新的数据库连接 (每次请求独立连接, 请求结束后关闭)."""
-    return psycopg2.connect(**load_db_config())
 
 
 # ---------------------------------------------------------------------------
@@ -120,16 +82,12 @@ def normalize_page(page: int, page_size: int) -> tuple[int, int]:
     return page, page_size
 
 
-def like_pattern(value: str) -> str:
-    """构造安全的 ILIKE 模糊匹配模式 (使用 ! 作为转义符)."""
-    escaped = value.replace("!", "!!").replace("%", "!%").replace("_", "!_")
-    return f"%{escaped}%"
-
-
 def serialize_dataset(row: dict[str, Any]) -> dict[str, Any]:
     """把数据库行转换为接口返回结构."""
     return {
         "dataset_name": row["dataset_name"],
+        "submitter_id": row.get("submitter_id"),
+        "submitter_name": row.get("submitter_name") or "",
         "submit_at": row["submit_at"].isoformat() if row["submit_at"] else None,
         "succeed_at": row["succeed_at"].isoformat() if row["succeed_at"] else None,
         "status": row["status"],
@@ -152,47 +110,6 @@ def page_payload(
     }
 
 
-def fetch_dataset_page(
-    user_id: int,
-    conditions: list[str],
-    condition_params: list[Any],
-    page: int,
-    page_size: int,
-) -> tuple[list[dict[str, Any]], int]:
-    """按条件查询某一页数据集, 返回 (items, total)."""
-    where_sql = " AND ".join(["d.submitter_id = %s"] + conditions)
-    params = [user_id] + condition_params
-    offset = (page - 1) * page_size
-
-    conn = None
-    try:
-        conn = get_connection()
-        with conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(
-                    f"SELECT count(*) AS total FROM datasets d WHERE {where_sql}",
-                    params,
-                )
-                total = int(cur.fetchone()["total"])
-
-                cur.execute(
-                    f"""
-                    SELECT d.dataset_name, d.submit_at, d.succeed_at, d.status
-                    FROM datasets d
-                    WHERE {where_sql}
-                    ORDER BY d.submit_at DESC, d.id DESC
-                    LIMIT %s OFFSET %s
-                    """,
-                    params + [page_size, offset],
-                )
-                items = [serialize_dataset(row) for row in cur.fetchall()]
-    finally:
-        if conn is not None:
-            conn.close()
-
-    return items, total
-
-
 def validate_time_range(
     label: str,
     start: datetime | None,
@@ -208,6 +125,30 @@ def validate_time_range(
         invalid = start.replace(tzinfo=None) > end.replace(tzinfo=None)
     if invalid:
         return f"{label}的起始时间不能晚于结束时间"
+    return None
+
+
+def validate_dataset_filters(
+    statuses: list[str] | None,
+    submit_start: datetime | None,
+    submit_end: datetime | None,
+    succeed_start: datetime | None,
+    succeed_end: datetime | None,
+) -> str | None:
+    """校验数据集筛选条件, 合法返回 None."""
+    if statuses:
+        invalid = [status for status in statuses if status not in ALLOWED_STATUSES]
+        if invalid:
+            return "无效的任务状态 " + ", ".join(invalid)
+
+    for label, start, end in (
+        ("提交时间", submit_start, submit_end),
+        ("完成时间", succeed_start, succeed_end),
+    ):
+        error = validate_time_range(label, start, end)
+        if error:
+            return error
+
     return None
 
 
@@ -228,43 +169,31 @@ def create_dataset(payload: DatasetCreateRequest) -> JSONResponse:
         return api_result(400, "提交失败: 数据集编号不能为空")
     if len(dataset_name) > 255:
         return api_result(400, "提交失败: 数据集编号长度不能超过 255 个字符")
+    if (
+        "/" in dataset_name
+        or "\\" in dataset_name
+        or dataset_name in {".", ".."}
+    ):
+        return api_result(400, "提交失败: 数据集编号不能包含路径分隔符")
     if not isinstance(user_id, int) or user_id <= 0:
         return api_result(400, "提交失败: 用户 ID 无效")
 
-    conn = None
     try:
-        conn = get_connection()
-        with conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute("SELECT 1 FROM users WHERE id = %s", (user_id,))
-                if cur.fetchone() is None:
-                    return api_result(400, "提交失败: 用户不存在")
-
-                cur.execute(
-                    """
-                    INSERT INTO datasets (dataset_name, submitter_id)
-                    VALUES (%s, %s)
-                    RETURNING id, dataset_name, submit_at, succeed_at, status
-                    """,
-                    (dataset_name, user_id),
-                )
-                row = cur.fetchone()
+        with Operator(load_config()) as operator:
+            row = operator.create_dataset(dataset_name, user_id)
 
         data = {"id": row["id"], **serialize_dataset(row)}
         return api_result(200, "下载任务提交成功", data)
-    except psycopg2.errors.UniqueViolation:
+    except DuplicateRecordError:
         return api_result(400, "提交失败: 该数据集编号已存在")
-    except psycopg2.errors.ForeignKeyViolation:
+    except (RecordNotFoundError, ForeignKeyViolationError):
         return api_result(400, "提交失败: 用户不存在")
-    except psycopg2.Error as exc:
+    except ConfigurationError as exc:
+        logger.exception("读取数据库配置失败: %s", exc)
+        return api_result(500, "提交失败: 数据库配置错误")
+    except DatabaseError as exc:
         logger.exception("提交下载任务时数据库操作失败: %s", exc)
         return api_result(500, "提交失败: 数据库操作异常，请稍后重试")
-    except RuntimeError as exc:
-        logger.exception("读取数据库配置失败: %s", exc)
-        return api_result(500, f"提交失败: {exc}")
-    finally:
-        if conn is not None:
-            conn.close()
 
 
 @router.get("/datasets")
@@ -277,14 +206,117 @@ def list_user_datasets(
     page, page_size = normalize_page(page, page_size)
 
     try:
-        items, total = fetch_dataset_page(user_id, [], [], page, page_size)
+        with Operator(load_config()) as operator:
+            rows, total = operator.query_datasets(
+                user_id=user_id,
+                page=page,
+                page_size=page_size,
+            )
+
+        items = [serialize_dataset(row) for row in rows]
         return api_result(200, "查询成功", page_payload(items, total, page, page_size))
-    except psycopg2.Error as exc:
+    except ConfigurationError as exc:
+        logger.exception("读取数据库配置失败: %s", exc)
+        return api_result(500, "查询失败: 数据库配置错误")
+    except DatabaseError as exc:
         logger.exception("查询用户数据集时数据库操作失败: %s", exc)
         return api_result(500, "查询失败: 数据库操作异常，请稍后重试")
-    except RuntimeError as exc:
+
+
+@router.get("/datasets/export", response_model=None)
+def export_datasets(
+    user_id: int = Query(..., ge=1, description="当前用户 ID"),
+    dataset_name: str | None = Query(None, description="数据集名称, 模糊匹配"),
+    submitter_name: str | None = Query(None, description="提交用户名, 模糊匹配"),
+    submitter_id: int | None = Query(None, description="提交用户 ID"),
+    submit_start: datetime | None = Query(None, description="提交时间起点"),
+    submit_end: datetime | None = Query(None, description="提交时间终点"),
+    succeed_start: datetime | None = Query(None, description="完成时间起点"),
+    succeed_end: datetime | None = Query(None, description="完成时间终点"),
+    statuses: list[str] | None = Query(None, description="任务状态, 可重复传入"),
+):
+    """按当前筛选条件导出数据集任务列表为 Excel."""
+    error = validate_dataset_filters(
+        statuses,
+        submit_start,
+        submit_end,
+        succeed_start,
+        succeed_end,
+    )
+    if error:
+        return api_result(400, f"导出失败: {error}")
+
+    try:
+        with Operator(load_config()) as operator:
+            is_admin = operator.is_admin(user_id)
+            rows = operator.query_all_datasets(
+                user_id=user_id,
+                dataset_name=dataset_name,
+                submitter_name=submitter_name,
+                submitter_id=submitter_id,
+                submit_start=submit_start,
+                submit_end=submit_end,
+                succeed_start=succeed_start,
+                succeed_end=succeed_end,
+                statuses=statuses,
+            )
+    except ConfigurationError as exc:
         logger.exception("读取数据库配置失败: %s", exc)
-        return api_result(500, f"查询失败: {exc}")
+        return api_result(500, "导出失败: 数据库配置错误")
+    except DatabaseError as exc:
+        logger.exception("导出数据集时数据库操作失败: %s", exc)
+        return api_result(500, "导出失败: 数据库操作异常，请稍后重试")
+
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = "datasets"
+
+    headers = ["数据集"]
+    if is_admin:
+        headers.extend(["提交用户", "用户id"])
+    headers.extend(["提交时间", "完成时间", "任务状态"])
+    header_fill = PatternFill("solid", fgColor="FFE4D1")
+    header_font = Font(bold=True)
+    for column, header in enumerate(headers, start=1):
+        cell = worksheet.cell(row=1, column=column, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    for row_index, row in enumerate(rows, start=2):
+        submit_at = row.get("submit_at")
+        succeed_at = row.get("succeed_at")
+        values: list[Any] = [row.get("dataset_name") or ""]
+        if is_admin:
+            values.extend([
+                row.get("submitter_name") or "",
+                row.get("submitter_id") if row.get("submitter_id") is not None else "",
+            ])
+        values.extend([
+            submit_at.strftime("%Y-%m-%d %H:%M:%S") if submit_at else "",
+            succeed_at.strftime("%Y-%m-%d %H:%M:%S") if succeed_at else "",
+            row.get("status") or "",
+        ])
+        for column, value in enumerate(values, start=1):
+            worksheet.cell(row=row_index, column=column, value=value)
+
+    widths = [42, 20, 10, 22, 22, 14] if is_admin else [42, 22, 22, 14]
+    for column, width in enumerate(widths, start=1):
+        worksheet.column_dimensions[get_column_letter(column)].width = width
+    worksheet.freeze_panes = "A2"
+
+    output = io.BytesIO()
+    workbook.save(output)
+    output.seek(0)
+
+    filename = f"datasets_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )
 
 
 @router.post("/datasets/search")
@@ -302,51 +334,37 @@ def search_datasets(payload: DatasetSearchRequest) -> JSONResponse:
 
     page, page_size = normalize_page(payload.page, payload.page_size)
 
-    conditions: list[str] = []
-    params: list[Any] = []
-
-    dataset_name = (payload.dataset_name or "").strip()
-    if dataset_name:
-        conditions.append("d.dataset_name ILIKE %s ESCAPE '!'")
-        params.append(like_pattern(dataset_name))
-
-    if payload.submit_start is not None:
-        conditions.append("d.submit_at >= %s")
-        params.append(payload.submit_start)
-    if payload.submit_end is not None:
-        conditions.append("d.submit_at <= %s")
-        params.append(payload.submit_end)
-
-    if payload.succeed_start is not None:
-        conditions.append("d.succeed_at >= %s")
-        params.append(payload.succeed_start)
-    if payload.succeed_end is not None:
-        conditions.append("d.succeed_at <= %s")
-        params.append(payload.succeed_end)
-
-    if payload.statuses:
-        invalid = [status for status in payload.statuses if status not in ALLOWED_STATUSES]
-        if invalid:
-            return api_result(400, "查询失败: 无效的任务状态 " + ", ".join(invalid))
-        conditions.append("d.status = ANY(%s)")
-        params.append(payload.statuses)
-
-    for label, start, end in (
-        ("提交时间", payload.submit_start, payload.submit_end),
-        ("完成时间", payload.succeed_start, payload.succeed_end),
-    ):
-        error = validate_time_range(label, start, end)
-        if error:
-            return api_result(400, f"查询失败: {error}")
+    error = validate_dataset_filters(
+        payload.statuses,
+        payload.submit_start,
+        payload.submit_end,
+        payload.succeed_start,
+        payload.succeed_end,
+    )
+    if error:
+        return api_result(400, f"查询失败: {error}")
 
     try:
-        items, total = fetch_dataset_page(
-            payload.user_id, conditions, params, page, page_size
-        )
+        with Operator(load_config()) as operator:
+            rows, total = operator.query_datasets(
+                user_id=payload.user_id,
+                page=page,
+                page_size=page_size,
+                dataset_name=payload.dataset_name,
+                submitter_name=payload.submitter_name,
+                submitter_id=payload.submitter_id,
+                submit_start=payload.submit_start,
+                submit_end=payload.submit_end,
+                succeed_start=payload.succeed_start,
+                succeed_end=payload.succeed_end,
+                statuses=payload.statuses,
+            )
+
+        items = [serialize_dataset(row) for row in rows]
         return api_result(200, "查询成功", page_payload(items, total, page, page_size))
-    except psycopg2.Error as exc:
+    except ConfigurationError as exc:
+        logger.exception("读取数据库配置失败: %s", exc)
+        return api_result(500, "查询失败: 数据库配置错误")
+    except DatabaseError as exc:
         logger.exception("精确查询数据集时数据库操作失败: %s", exc)
         return api_result(500, "查询失败: 数据库操作异常，请稍后重试")
-    except RuntimeError as exc:
-        logger.exception("读取数据库配置失败: %s", exc)
-        return api_result(500, f"查询失败: {exc}")

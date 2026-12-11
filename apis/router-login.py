@@ -4,7 +4,7 @@
     POST /signup  注册
     POST /signin  登录
 
-数据库连接参数全部从 ``apis/config.postgres.yaml`` 读取, 通过 psycopg2 连接;
+数据库连接与操作统一由 ``postgres_operation.Operator`` 提供;
 密码使用 argon2 的 ``PasswordHasher`` 生成与校验.
 
 本模块只定义路由, 由 ``apis/app.py`` 聚合后统一提供正式 API 服务::
@@ -16,22 +16,23 @@ from __future__ import annotations
 
 import logging
 import re
-from pathlib import Path
 from typing import Any
 
-import psycopg2
-import yaml
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
 
-logger = logging.getLogger("nmop.auth")
+from postgres_operation import (
+    ConfigurationError,
+    DatabaseError,
+    DuplicateRecordError,
+    Operator,
+    load_config,
+)
 
-BASE_DIR = Path(__file__).resolve().parent
-CONFIG_PATH = BASE_DIR / "config.postgres.yaml"
+logger = logging.getLogger("nmop.auth")
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 USERNAME_RE = re.compile(r"^[\w.\-]{2,50}$", re.UNICODE)
@@ -53,54 +54,6 @@ class SignUpRequest(BaseModel):
 class SignInRequest(BaseModel):
     email: str = ""
     password: str = ""
-
-
-# ---------------------------------------------------------------------------
-# 配置与数据库连接
-# ---------------------------------------------------------------------------
-def load_db_config() -> dict[str, Any]:
-    """从 config.postgres.yaml 读取数据库连接参数."""
-    if not CONFIG_PATH.is_file():
-        raise RuntimeError(f"数据库配置文件不存在: {CONFIG_PATH}")
-
-    with CONFIG_PATH.open("r", encoding="utf-8") as fh:
-        config = yaml.safe_load(fh) or {}
-
-    if not isinstance(config, dict):
-        raise RuntimeError("数据库配置文件格式错误, 应为 YAML 映射")
-
-    host = config.get("host") or config.get("ip")
-    port = config.get("port")
-    database = config.get("database")
-    user = config.get("user")
-    password = config.get("password")
-
-    missing = [
-        name for name, value in (
-            ("host (或 ip)", host),
-            ("port", port),
-            ("database", database),
-            ("user", user),
-            ("password", password),
-        )
-        if value in (None, "")
-    ]
-    if missing:
-        raise RuntimeError("数据库配置缺少字段: " + ", ".join(missing))
-
-    return {
-        "host": str(host),
-        "port": int(port),
-        "dbname": str(database),
-        "user": str(user),
-        "password": str(password),
-        "connect_timeout": int(config.get("connect_timeout", 5)),
-    }
-
-
-def get_connection() -> psycopg2.extensions.connection:
-    """创建一个新的数据库连接 (每次请求独立连接, 请求结束后关闭)."""
-    return psycopg2.connect(**load_db_config())
 
 
 # ---------------------------------------------------------------------------
@@ -172,28 +125,18 @@ def signup(payload: SignUpRequest) -> JSONResponse:
         if error:
             return api_result(400, f"注册失败: {error}")
 
-    conn = None
     try:
-        conn = get_connection()
-        with conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(
-                    "SELECT 1 FROM users WHERE lower(email) = %s LIMIT 1",
-                    (email,),
-                )
-                if cur.fetchone() is not None:
-                    return api_result(400, "注册失败: 该邮箱已被注册")
+        is_admin = False
+        with Operator(load_config()) as operator:
+            if operator.get_user_by_email(email) is not None:
+                return api_result(400, "注册失败: 该邮箱已被注册")
 
-                password_hash = PASSWORD_HASHER.hash(password)
-                cur.execute(
-                    """
-                    INSERT INTO users (username, email, password_hash)
-                    VALUES (%s, %s, %s)
-                    RETURNING id, username, email
-                    """,
-                    (username, email, password_hash),
-                )
-                user = cur.fetchone()
+            user = operator.create_user(
+                username=username,
+                email=email,
+                password_hash=PASSWORD_HASHER.hash(password),
+            )
+            is_admin = operator.is_admin(user["id"])
 
         return api_result(
             200,
@@ -202,20 +145,18 @@ def signup(payload: SignUpRequest) -> JSONResponse:
                 "id": user["id"],
                 "username": user["username"],
                 "email": user["email"],
+                "is_admin": is_admin,
             },
         )
-    except psycopg2.errors.UniqueViolation:
+    except DuplicateRecordError:
         # 并发情况下由数据库唯一约束兜底
         return api_result(400, "注册失败: 该邮箱已被注册")
-    except psycopg2.Error as exc:
+    except ConfigurationError as exc:
+        logger.exception("读取数据库配置失败: %s", exc)
+        return api_result(500, "注册失败: 数据库配置错误")
+    except DatabaseError as exc:
         logger.exception("注册时数据库操作失败: %s", exc)
         return api_result(500, "注册失败: 数据库操作异常，请稍后重试")
-    except RuntimeError as exc:
-        logger.exception("读取数据库配置失败: %s", exc)
-        return api_result(500, f"注册失败: {exc}")
-    finally:
-        if conn is not None:
-            conn.close()
 
 
 @router.post("/signin")
@@ -234,40 +175,27 @@ def signin(payload: SignInRequest) -> JSONResponse:
     if email_error:
         return api_result(400, f"登录失败: {email_error}")
 
-    conn = None
     try:
-        conn = get_connection()
-        with conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(
-                    """
-                    SELECT id, username, email, password_hash
-                    FROM users
-                    WHERE lower(email) = %s
-                    LIMIT 1
-                    """,
-                    (email,),
+        is_admin = False
+        with Operator(load_config()) as operator:
+            user = operator.get_user_by_email(email)
+
+            if user is None:
+                return api_result(400, "登录失败: 邮箱或密码错误")
+
+            try:
+                PASSWORD_HASHER.verify(user["password_hash"], password)
+            except (VerificationError, InvalidHashError):
+                return api_result(400, "登录失败: 邮箱或密码错误")
+
+            is_admin = operator.is_admin(user["id"])
+
+            # 哈希参数升级后自动更新
+            if PASSWORD_HASHER.check_needs_rehash(user["password_hash"]):
+                operator.update_password_hash(
+                    user_id=user["id"],
+                    password_hash=PASSWORD_HASHER.hash(password),
                 )
-                user = cur.fetchone()
-
-                if user is None:
-                    return api_result(400, "登录失败: 邮箱或密码错误")
-
-                try:
-                    PASSWORD_HASHER.verify(user["password_hash"], password)
-                except (VerificationError, InvalidHashError):
-                    return api_result(400, "登录失败: 邮箱或密码错误")
-
-                # 哈希参数升级后自动更新
-                if PASSWORD_HASHER.check_needs_rehash(user["password_hash"]):
-                    cur.execute(
-                        """
-                        UPDATE users
-                        SET password_hash = %s, updated_at = CURRENT_TIMESTAMP
-                        WHERE lower(email) = %s
-                        """,
-                        (PASSWORD_HASHER.hash(password), email),
-                    )
 
         return api_result(
             200,
@@ -276,14 +204,12 @@ def signin(payload: SignInRequest) -> JSONResponse:
                 "id": user["id"],
                 "username": user["username"],
                 "email": user["email"],
+                "is_admin": is_admin,
             },
         )
-    except psycopg2.Error as exc:
+    except ConfigurationError as exc:
+        logger.exception("读取数据库配置失败: %s", exc)
+        return api_result(500, "登录失败: 数据库配置错误")
+    except DatabaseError as exc:
         logger.exception("登录时数据库操作失败: %s", exc)
         return api_result(500, "登录失败: 数据库操作异常，请稍后重试")
-    except RuntimeError as exc:
-        logger.exception("读取数据库配置失败: %s", exc)
-        return api_result(500, f"登录失败: {exc}")
-    finally:
-        if conn is not None:
-            conn.close()
