@@ -4,6 +4,7 @@ __marimo__/
 *.py[oc]
 build/
 dist/
+rawdata/
 wheels/
 *.egg-info
 

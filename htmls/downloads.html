@@ -236,6 +236,7 @@
     }
     .action-card h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.2px; }
     .action-card p { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+    .action-buttons { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .data-card { padding: 0; overflow: hidden; }
 
@@ -307,7 +308,7 @@
     .check.succeed .swatch { background: var(--success); }
     .check.error .swatch { background: var(--danger); }
 
-    .search-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    .search-actions { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; }
 
     /* 表格 */
     .list-message {
@@ -323,6 +324,8 @@
 
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    .admin-view table { min-width: 900px; }
+    .admin-view .sample-table { min-width: 1120px; }
     thead th {
       padding: 12px 26px;
       text-align: left;
@@ -344,6 +347,20 @@
     tbody tr:last-child td { border-bottom: 0; }
     tbody tr:hover td { background: rgba(255, 110, 31, 0.035); }
     td.dataset-name { font-weight: 600; word-break: break-word; }
+    .dataset-link {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--brand);
+      font: inherit;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .dataset-link:hover { color: var(--brand-90); }
+    .dataset-link:focus-visible { outline: 2px solid var(--brand-70); outline-offset: 3px; border-radius: 4px; }
     td.time-cell { color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .empty-cell { text-align: center; color: var(--ink-faint); padding: 46px 20px !important; }
     .loading-cell { text-align: center; color: var(--ink-soft); padding: 42px 20px !important; }
@@ -529,6 +546,126 @@
 
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 
+    /* 样本管理弹窗 */
+    .sample-modal { max-width: 1040px; }
+    .sample-modal-body { padding: 18px 24px 24px; }
+    .sample-modal-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+    .sample-table-wrap {
+      max-height: 60vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.65);
+    }
+    .sample-table { width: 100%; min-width: 900px; border-collapse: collapse; }
+    .sample-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: #fff3ea;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .sample-table tbody td {
+      padding: 11px 14px;
+      font-size: 12.5px;
+      border-bottom: 1px solid rgba(255, 110, 31, 0.10);
+      vertical-align: top;
+    }
+    .sample-table tbody tr:last-child td { border-bottom: 0; }
+    .sample-table tbody tr:hover td { background: rgba(255, 110, 31, 0.035); }
+    .sample-name-cell { font-weight: 600; word-break: break-word; }
+    .sample-md5 {
+      min-width: 230px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      white-space: pre-line;
+      word-break: break-all;
+    }
+    .sample-time { white-space: nowrap; color: var(--ink-soft); }
+    .sample-empty {
+      padding: 42px 20px !important;
+      text-align: center;
+      color: var(--ink-faint);
+    }
+    .sample-modal-status {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: var(--danger);
+      background: rgba(201, 58, 27, 0.07);
+      border: 1px solid rgba(201, 58, 27, 0.22);
+    }
+    .sample-modal-status.show { display: block; }
+    .sample-filter-form {
+      padding-bottom: 16px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .sample-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 12px;
+      align-items: end;
+    }
+    .sample-filter-field { min-width: 0; }
+    .sample-filter-field label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #5d4e45;
+    }
+    .sample-filter-field input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 1.5px solid var(--line);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    }
+    .sample-filter-field input:hover { border-color: var(--brand-35); }
+    .sample-filter-field input:focus {
+      border-color: var(--brand-70);
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--brand-10);
+    }
+    .sample-filter-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sample-filter-actions .btn {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      border-radius: 9px;
+    }
+
     .spinner {
       width: 14px; height: 14px;
       border-radius: 50%;
@@ -538,6 +675,10 @@
       display: none;
     }
     .btn.loading .spinner { display: inline-block; }
+    .btn-light .spinner {
+      border-color: var(--brand-35);
+      border-top-color: var(--brand);
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* 轻提示 */
@@ -586,6 +727,7 @@
     @media (max-width: 900px) {
       .search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .search-field.wide { grid-column: span 2; }
+      .sample-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 680px) {
@@ -595,6 +737,8 @@
       .page { padding: 26px 20px 28px; }
       .page-head h1 { font-size: 27px; }
       .action-card { flex-direction: column; align-items: flex-start; }
+      .action-buttons { width: 100%; }
+      .action-buttons .btn { flex: 1; }
       .data-head { flex-direction: column; align-items: flex-start; padding: 20px 20px 16px; }
       .toolbar { width: 100%; }
       .search-panel { padding: 18px 20px; }
@@ -602,6 +746,10 @@
       .search-field.wide { grid-column: span 1; }
       .search-actions { justify-content: stretch; }
       .search-actions .btn { flex: 1; }
+      .sample-filter-grid { grid-template-columns: 1fr; }
+      .sample-filter-actions { justify-content: stretch; }
+      .sample-filter-actions .btn { flex: 1; }
+      .sample-modal-body { padding: 14px 16px 18px; }
       thead th, tbody td { padding-left: 20px; padding-right: 20px; }
       .table-footer { padding: 14px 20px; flex-wrap: wrap; }
       .page-footer { padding: 0 20px 22px; flex-wrap: wrap; }
@@ -660,13 +808,25 @@
         <h2>下载任务管理</h2>
         <p>填写数据集编号、上传下载链接文件并选择格式类型，即可提交新的下载任务。</p>
       </div>
-      <button type="button" class="btn btn-primary" id="btn-open-submit">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 5v14"></path><path d="M5 12h14"></path>
-        </svg>
-        提交下载任务
-      </button>
+      <div class="action-buttons">
+        <button type="button" class="btn btn-light" id="btn-sample-manage">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3"></circle>
+            <path d="M3 20a6 6 0 0 1 12 0"></path>
+            <path d="M16 5.5a3 3 0 0 1 0 5.8"></path>
+            <path d="M18 14a5 5 0 0 1 3 4.6"></path>
+          </svg>
+          样本管理
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-open-submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"></path><path d="M5 12h14"></path>
+          </svg>
+          提交下载任务
+        </button>
+      </div>
     </section>
 
     <section class="card data-card" aria-label="数据展示区">
@@ -703,6 +863,14 @@
               <label for="search-name">数据集</label>
               <input type="text" id="search-name" placeholder="按数据集名称模糊检索" autocomplete="off" />
             </div>
+            <div class="search-field admin-filter" hidden>
+              <label for="search-submitter-name">提交用户</label>
+              <input type="text" id="search-submitter-name" placeholder="用户名" autocomplete="off" />
+            </div>
+            <div class="search-field admin-filter" hidden>
+              <label for="search-submitter-id">用户id</label>
+              <input type="text" id="search-submitter-id" placeholder="用户 ID" inputmode="numeric" autocomplete="off" />
+            </div>
             <div class="search-field">
               <label for="search-submit-start">提交日期（起）</label>
               <input type="date" id="search-submit-start" />
@@ -738,6 +906,10 @@
                 </svg>
                 查询
               </button>
+              <button type="button" class="btn btn-light" id="btn-export-datasets">
+                <span class="spinner" aria-hidden="true"></span>
+                导出 Excel
+              </button>
             </div>
           </div>
         </form>
@@ -750,6 +922,8 @@
           <thead>
             <tr>
               <th scope="col">数据集</th>
+              <th scope="col" class="admin-col" hidden>提交用户</th>
+              <th scope="col" class="admin-col" hidden>用户id</th>
               <th scope="col">提交时间</th>
               <th scope="col">完成时间</th>
               <th scope="col">任务状态</th>
@@ -802,7 +976,7 @@
           <label for="link-file-input">下载链接文件<span class="required">*</span></label>
           <input type="file" id="link-file-input" name="link_file"
                  accept=".txt,.csv,.tsv,.list,.lst,.url,text/plain" />
-          <p class="field-hint" id="file-name-hint">支持文本文件，当前仅在前端使用，暂不落库。</p>
+          <p class="field-hint" id="file-name-hint">支持文本文件，上传后将用于触发真实下载。</p>
           <p class="field-error" id="link-file-error">请选择下载链接文件</p>
         </div>
 
@@ -828,7 +1002,89 @@
     </div>
   </div>
 
-  <script src="config.routes.js"></script>
+  <!-- 样本管理弹窗 -->
+  <div class="modal-mask" id="samples-modal" hidden>
+    <div class="modal sample-modal" role="dialog" aria-modal="true"
+         aria-labelledby="samples-modal-title" aria-describedby="samples-modal-desc">
+      <div class="modal-head">
+        <div>
+          <h2 id="samples-modal-title">样本管理</h2>
+          <p id="samples-modal-desc">当前用户所有数据集中的样本。</p>
+        </div>
+        <button type="button" class="modal-close" id="btn-close-samples" aria-label="关闭">×</button>
+      </div>
+
+      <div class="sample-modal-body">
+        <form class="sample-filter-form" id="sample-filter-form">
+          <div class="sample-filter-grid">
+            <div class="sample-filter-field">
+              <label for="sample-filter-name">样本名</label>
+              <input type="text" id="sample-filter-name" placeholder="模糊匹配" autocomplete="off" />
+            </div>
+            <div class="sample-filter-field">
+              <label for="sample-filter-dataset">数据集</label>
+              <input type="text" id="sample-filter-dataset" placeholder="数据集编号" autocomplete="off" />
+            </div>
+            <div class="sample-filter-field admin-filter" hidden>
+              <label for="sample-filter-submitter-name">提交用户</label>
+              <input type="text" id="sample-filter-submitter-name" placeholder="用户名" autocomplete="off" />
+            </div>
+            <div class="sample-filter-field admin-filter" hidden>
+              <label for="sample-filter-submitter-id">用户id</label>
+              <input type="text" id="sample-filter-submitter-id" placeholder="用户 ID" inputmode="numeric" autocomplete="off" />
+            </div>
+            <div class="sample-filter-field">
+              <label for="sample-filter-method">方法</label>
+              <input type="text" id="sample-filter-method" placeholder="如 PE150 / SE100" autocomplete="off" />
+            </div>
+            <div class="sample-filter-field">
+              <label for="sample-filter-created-start">创建日期（起）</label>
+              <input type="date" id="sample-filter-created-start" />
+            </div>
+            <div class="sample-filter-field">
+              <label for="sample-filter-created-end">创建日期（止）</label>
+              <input type="date" id="sample-filter-created-end" />
+            </div>
+            <div class="sample-filter-field sample-filter-actions">
+              <button type="button" class="btn btn-plain" id="btn-reset-sample-filter">重置</button>
+              <button type="submit" class="btn btn-primary">查询</button>
+              <button type="button" class="btn btn-light" id="btn-export-samples">
+                <span class="spinner" aria-hidden="true"></span>
+                导出 Excel
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div class="sample-modal-status" id="samples-status" role="alert"></div>
+        <div class="sample-modal-meta">
+          <span id="samples-count">共 0 条样本</span>
+          <span>MD5 双端格式：R1:… / R2:…</span>
+        </div>
+        <div class="sample-table-wrap">
+          <table class="sample-table">
+            <thead>
+              <tr>
+                <th scope="col">样本名</th>
+                <th scope="col">数据集编号</th>
+                <th scope="col" class="admin-col" hidden>提交用户</th>
+                <th scope="col" class="admin-col" hidden>用户id</th>
+                <th scope="col">method</th>
+                <th scope="col">size</th>
+                <th scope="col">MD5</th>
+                <th scope="col">创建时间</th>
+              </tr>
+            </thead>
+            <tbody id="samples-tbody">
+              <tr><td colspan="6" class="sample-empty">正在加载…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.routes.js?v=20261211e"></script>
   <script>
     (function () {
       "use strict";
@@ -848,6 +1104,17 @@
       const urlParams = new URLSearchParams(window.location.search);
       const username = (readSession("nmop.username") || urlParams.get("username") || "访客").trim();
       const userId = (readSession("nmop.user_id") || urlParams.get("user_id") || "").trim();
+      const adminFlag = (readSession("nmop.is_admin") || urlParams.get("is_admin") || "false").toLowerCase();
+      const configuredAdminId = ROUTES.adminUserId !== undefined && ROUTES.adminUserId !== null
+        ? String(ROUTES.adminUserId)
+        : "";
+      const isAdmin = adminFlag === "true" || adminFlag === "1" || adminFlag === "admin"
+        || (configuredAdminId !== "" && String(userId) === configuredAdminId);
+
+      document.body.classList.toggle("admin-view", isAdmin);
+      document.querySelectorAll(".admin-col, .admin-filter").forEach(function (cell) {
+        cell.hidden = !isAdmin;
+      });
 
       // 缺少用户 ID 时回到登录页
       if (!userId) {
@@ -864,13 +1131,15 @@
 
       const backLink = document.getElementById("back-to-dashboard");
       backLink.href = DASHBOARD_URL + "?username=" + encodeURIComponent(username)
-        + "&user_id=" + encodeURIComponent(userId);
+        + "&user_id=" + encodeURIComponent(userId)
+        + (isAdmin ? "&is_admin=1" : "");
 
       document.getElementById("btn-logout").addEventListener("click", function () {
         try {
           sessionStorage.removeItem("nmop.username");
           sessionStorage.removeItem("nmop.email");
           sessionStorage.removeItem("nmop.user_id");
+          sessionStorage.removeItem("nmop.is_admin");
         } catch (_) { /* ignore */ }
         window.location.href = LOGIN_URL;
       });
@@ -885,6 +1154,7 @@
       const searchPanel = document.getElementById("search-panel");
       const searchForm = document.getElementById("search-form");
       const resetSearchBtn = document.getElementById("btn-reset-search");
+      const exportDatasetsBtn = document.getElementById("btn-export-datasets");
       const listMessage = document.getElementById("list-message");
 
       const modal = document.getElementById("submit-modal");
@@ -899,6 +1169,26 @@
       const fileNameHint = document.getElementById("file-name-hint");
       const modalStatus = document.getElementById("modal-status");
       const submitTaskBtn = document.getElementById("btn-submit-task");
+
+      const sampleManageBtn = document.getElementById("btn-sample-manage");
+      const samplesModal = document.getElementById("samples-modal");
+      const samplesModalTitle = document.getElementById("samples-modal-title");
+      const samplesModalDesc = document.getElementById("samples-modal-desc");
+      const samplesStatus = document.getElementById("samples-status");
+      const samplesCount = document.getElementById("samples-count");
+      const samplesTbody = document.getElementById("samples-tbody");
+      const closeSamplesBtn = document.getElementById("btn-close-samples");
+
+      const sampleFilterForm = document.getElementById("sample-filter-form");
+      const sampleFilterName = document.getElementById("sample-filter-name");
+      const sampleFilterDataset = document.getElementById("sample-filter-dataset");
+      const sampleFilterSubmitterName = document.getElementById("sample-filter-submitter-name");
+      const sampleFilterSubmitterId = document.getElementById("sample-filter-submitter-id");
+      const sampleFilterMethod = document.getElementById("sample-filter-method");
+      const sampleFilterCreatedStart = document.getElementById("sample-filter-created-start");
+      const sampleFilterCreatedEnd = document.getElementById("sample-filter-created-end");
+      const resetSampleFilterBtn = document.getElementById("btn-reset-sample-filter");
+      const exportSamplesBtn = document.getElementById("btn-export-samples");
 
       const toast = document.getElementById("toast");
       let toastTimer = null;
@@ -950,11 +1240,12 @@
       async function apiRequest(path, options) {
         options = options || {};
         if (!API_BASE || !path) {
-          throw new Error("接口配置缺失，请检查 config.routes.js");
+          throw new Error("接口配置缺失，请检查 config.routes.js；如果是刚更新过代码，请强制刷新页面（Ctrl + F5）。");
         }
 
         const headers = {};
-        if (options.body) headers["Content-Type"] = "application/json";
+        const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+        if (options.body && !isFormData) headers["Content-Type"] = "application/json";
 
         let res;
         try {
@@ -989,6 +1280,344 @@
         return data && typeof data === "object" ? (data.data || {}) : {};
       }
 
+      // ------------------------- 样本管理 -------------------------
+      function setSamplesError(message) {
+        samplesStatus.textContent = message || "";
+        samplesStatus.classList.toggle("show", Boolean(message));
+      }
+
+      function renderSampleRows(items) {
+        samplesTbody.replaceChildren();
+
+        if (!items || items.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = isAdmin ? 8 : 6;
+          td.className = "sample-empty";
+          td.textContent = "暂无样本";
+          tr.appendChild(td);
+          samplesTbody.appendChild(tr);
+          return;
+        }
+
+        items.forEach(function (item) {
+          const tr = document.createElement("tr");
+
+          const nameTd = document.createElement("td");
+          nameTd.className = "sample-name-cell";
+          nameTd.textContent = item.sample_name || "—";
+
+          const datasetTd = document.createElement("td");
+          datasetTd.textContent = item.dataset_name || "—";
+
+          tr.appendChild(nameTd);
+          tr.appendChild(datasetTd);
+
+          if (isAdmin) {
+            const submitterTd = document.createElement("td");
+            submitterTd.textContent = item.submitter_name || "—";
+            const submitterIdTd = document.createElement("td");
+            submitterIdTd.textContent = item.submitter_id !== null && item.submitter_id !== undefined
+              ? String(item.submitter_id)
+              : "—";
+            tr.appendChild(submitterTd);
+            tr.appendChild(submitterIdTd);
+          }
+
+          const methodTd = document.createElement("td");
+          methodTd.textContent = item.method || "—";
+
+          const sizeTd = document.createElement("td");
+          sizeTd.textContent = item.size || "—";
+
+          const md5Td = document.createElement("td");
+          md5Td.className = "sample-md5";
+          md5Td.textContent = item.md5 || "—";
+
+          const createdTd = document.createElement("td");
+          createdTd.className = "sample-time";
+          createdTd.textContent = formatTime(item.created_at);
+
+          tr.appendChild(methodTd);
+          tr.appendChild(sizeTd);
+          tr.appendChild(md5Td);
+          tr.appendChild(createdTd);
+          samplesTbody.appendChild(tr);
+        });
+      }
+
+      let sampleInitialDataset = "";
+      let currentSampleFilters = {};
+
+      function collectSampleFilters() {
+        const filters = {};
+
+        const name = sampleFilterName.value.trim();
+        if (name) filters.sample_name = name;
+
+        const datasetName = sampleFilterDataset.value.trim();
+        if (datasetName) filters.dataset_name = datasetName;
+
+        const submitterName = sampleFilterSubmitterName.value.trim();
+        if (submitterName) filters.submitter_name = submitterName;
+
+        const submitterId = sampleFilterSubmitterId.value.trim();
+        if (submitterId) {
+          const parsedId = Number(submitterId);
+          if (Number.isInteger(parsedId) && parsedId > 0) {
+            filters.submitter_id = parsedId;
+          }
+        }
+
+        const method = sampleFilterMethod.value.trim();
+        if (method) filters.method = method;
+
+        const createdStart = sampleFilterCreatedStart.value;
+        const createdEnd = sampleFilterCreatedEnd.value;
+        if (createdStart) filters.created_start = dateStartIso(createdStart);
+        if (createdEnd) filters.created_end = dateEndIso(createdEnd);
+
+        return filters;
+      }
+
+      function buildSampleQuery(filters) {
+        const query = new URLSearchParams({ user_id: userId });
+        Object.keys(filters || {}).forEach(function (key) {
+          const value = filters[key];
+          if (value !== null && value !== undefined && String(value).trim() !== "") {
+            query.set(key, String(value));
+          }
+        });
+        return query.toString();
+      }
+
+      function validateSampleDateRange() {
+        const start = sampleFilterCreatedStart.value;
+        const end = sampleFilterCreatedEnd.value;
+        if (start && end && start > end) {
+          setSamplesError("创建日期的起始日期不能晚于结束日期。");
+          return false;
+        }
+        return true;
+      }
+
+      async function loadSamples(filters) {
+        currentSampleFilters = filters || {};
+        setSamplesError("");
+        samplesCount.textContent = "正在加载…";
+        const sampleColspan = isAdmin ? 8 : 6;
+        samplesTbody.innerHTML = '<tr><td colspan="' + sampleColspan + '" class="sample-empty">正在加载…</td></tr>';
+
+        if (!API_BASE || !ENDPOINTS.samples) {
+          samplesCount.textContent = "共 0 条样本";
+          renderSampleRows([]);
+          setSamplesError("接口配置缺失，请按 Ctrl + F5 强制刷新页面。");
+          return;
+        }
+
+        try {
+          const query = buildSampleQuery(currentSampleFilters);
+          const data = await apiRequest(ENDPOINTS.samples + "?" + query, {
+            method: "GET"
+          });
+          const items = data.items || [];
+          renderSampleRows(items);
+          samplesCount.textContent = "共 " + (Number(data.total) || items.length) + " 条样本";
+        } catch (err) {
+          renderSampleRows([]);
+          samplesCount.textContent = "共 0 条样本";
+          setSamplesError(err.message || "样本查询失败，请稍后重试。");
+        }
+      }
+
+      function resetSampleFilters() {
+        sampleFilterForm.reset();
+        sampleFilterDataset.value = sampleInitialDataset;
+      }
+
+      function openSamplesModal(datasetName) {
+        const name = (datasetName || "").trim();
+        sampleInitialDataset = name;
+        samplesModalTitle.textContent = name ? "数据集样本" : "样本管理";
+        samplesModalDesc.textContent = name
+          ? "数据集 " + name + " 中的全部样本。"
+          : "当前用户所有数据集中的样本。";
+
+        setSamplesError("");
+        resetSampleFilters();
+        samplesModal.hidden = false;
+        document.body.classList.add("modal-open");
+        loadSamples(collectSampleFilters());
+      }
+
+      function closeSamplesModal() {
+        samplesModal.hidden = true;
+        if (modal.hidden) document.body.classList.remove("modal-open");
+      }
+
+      sampleManageBtn.addEventListener("click", function () {
+        openSamplesModal("");
+      });
+
+      closeSamplesBtn.addEventListener("click", closeSamplesModal);
+
+      samplesModal.addEventListener("mousedown", function (event) {
+        if (event.target === samplesModal) closeSamplesModal();
+      });
+
+      sampleFilterForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!validateSampleDateRange()) return;
+        loadSamples(collectSampleFilters());
+      });
+
+      resetSampleFilterBtn.addEventListener("click", function () {
+        resetSampleFilters();
+        loadSamples(collectSampleFilters());
+      });
+
+      function setSampleExportLoading(loading) {
+        exportSamplesBtn.disabled = loading;
+        exportSamplesBtn.classList.toggle("loading", loading);
+      }
+
+      function extractDownloadFilename(contentDisposition, fallback) {
+        if (!contentDisposition) return fallback;
+        const match = contentDisposition.match(/filename="?([^";]+)"?/i);
+        return match ? match[1] : fallback;
+      }
+
+      exportSamplesBtn.addEventListener("click", async function () {
+        setSamplesError("");
+        if (!API_BASE || !ENDPOINTS.samplesExport) {
+          setSamplesError("导出接口配置缺失，请按 Ctrl + F5 强制刷新页面。");
+          return;
+        }
+
+        const query = buildSampleQuery(currentSampleFilters);
+        setSampleExportLoading(true);
+
+        try {
+          const res = await fetch(
+            API_BASE + ENDPOINTS.samplesExport + "?" + query,
+            { method: "GET" }
+          );
+
+          if (!res.ok) {
+            const text = await res.text();
+            let detail = "HTTP " + res.status;
+            if (text) {
+              try {
+                const data = JSON.parse(text);
+                detail = data.message || data.detail || detail;
+              } catch (_) {
+                detail = text.trim() || detail;
+              }
+            }
+            throw new Error(detail);
+          }
+
+          const blob = await res.blob();
+          const filename = extractDownloadFilename(
+            res.headers.get("Content-Disposition"),
+            "samples_" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + ".xlsx"
+          );
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          showToast("样本数据导出成功。");
+        } catch (err) {
+          setSamplesError(err.message || "导出失败，请稍后重试。");
+        } finally {
+          setSampleExportLoading(false);
+        }
+      });
+
+      // ------------------------- 数据集任务导出 -------------------------
+      function buildDatasetExportQuery() {
+        const query = new URLSearchParams({ user_id: userId });
+        const filters = state.mode === "search" ? (state.filters || {}) : {};
+
+        Object.keys(filters).forEach(function (key) {
+          if (key === "statuses") return;
+          const value = filters[key];
+          if (value !== null && value !== undefined && String(value).trim() !== "") {
+            query.set(key, String(value));
+          }
+        });
+
+        const statuses = filters.statuses || [];
+        statuses.forEach(function (status) {
+          query.append("statuses", status);
+        });
+
+        return query.toString();
+      }
+
+      function setDatasetExportLoading(loading) {
+        exportDatasetsBtn.disabled = loading;
+        exportDatasetsBtn.classList.toggle("loading", loading);
+      }
+
+      exportDatasetsBtn.addEventListener("click", async function () {
+        if (!API_BASE || !ENDPOINTS.datasetsExport) {
+          showToast("导出接口配置缺失，请按 Ctrl + F5 强制刷新页面。");
+          return;
+        }
+
+        setDatasetExportLoading(true);
+        try {
+          const res = await fetch(
+            API_BASE + ENDPOINTS.datasetsExport + "?" + buildDatasetExportQuery(),
+            { method: "GET" }
+          );
+
+          if (!res.ok) {
+            const text = await res.text();
+            let detail = "HTTP " + res.status;
+            if (text) {
+              try {
+                const data = JSON.parse(text);
+                detail = data.message || data.detail || detail;
+              } catch (_) {
+                detail = text.trim() || detail;
+              }
+            }
+            throw new Error(detail);
+          }
+
+          const blob = await res.blob();
+          const filename = extractDownloadFilename(
+            res.headers.get("Content-Disposition"),
+            "datasets_" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + ".xlsx"
+          );
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          showToast("数据集任务导出成功。");
+        } catch (err) {
+          showToast(err.message || "导出失败，请稍后重试。");
+        } finally {
+          setDatasetExportLoading(false);
+        }
+      });
+
+      tbody.addEventListener("click", function (event) {
+        const link = event.target.closest(".dataset-link");
+        if (!link) return;
+        openSamplesModal(link.dataset.dataset || "");
+      });
+
       function setLoading(loading) {
         state.loading = loading;
         refreshBtn.disabled = loading;
@@ -996,7 +1625,8 @@
         nextBtn.disabled = loading || state.page >= state.totalPages;
 
         if (loading) {
-          tbody.innerHTML = '<tr><td colspan="4" class="loading-cell">正在加载…</td></tr>';
+          const colspan = isAdmin ? 6 : 4;
+          tbody.innerHTML = '<tr><td colspan="' + colspan + '" class="loading-cell">正在加载…</td></tr>';
         }
       }
 
@@ -1006,7 +1636,7 @@
         if (!items || items.length === 0) {
           const tr = document.createElement("tr");
           const td = document.createElement("td");
-          td.colSpan = 4;
+          td.colSpan = isAdmin ? 6 : 4;
           td.className = "empty-cell";
           td.textContent = "暂无下载任务";
           tr.appendChild(td);
@@ -1019,7 +1649,25 @@
 
           const nameTd = document.createElement("td");
           nameTd.className = "dataset-name";
-          nameTd.textContent = item.dataset_name || "—";
+          const nameBtn = document.createElement("button");
+          nameBtn.type = "button";
+          nameBtn.className = "dataset-link";
+          nameBtn.textContent = item.dataset_name || "—";
+          nameBtn.dataset.dataset = item.dataset_name || "";
+          nameBtn.title = "查看该数据集的样本";
+          nameTd.appendChild(nameBtn);
+          tr.appendChild(nameTd);
+
+          if (isAdmin) {
+            const userTd = document.createElement("td");
+            userTd.textContent = item.submitter_name || "—";
+            const userIdTd = document.createElement("td");
+            userIdTd.textContent = item.submitter_id !== null && item.submitter_id !== undefined
+              ? String(item.submitter_id)
+              : "—";
+            tr.appendChild(userTd);
+            tr.appendChild(userIdTd);
+          }
 
           const submitTd = document.createElement("td");
           submitTd.className = "time-cell";
@@ -1037,7 +1685,6 @@
           badge.title = meta.label;
           statusTd.appendChild(badge);
 
-          tr.appendChild(nameTd);
           tr.appendChild(submitTd);
           tr.appendChild(succeedTd);
           tr.appendChild(statusTd);
@@ -1164,6 +1811,17 @@
         const name = document.getElementById("search-name").value.trim();
         if (name) filters.dataset_name = name;
 
+        const submitterName = document.getElementById("search-submitter-name").value.trim();
+        if (submitterName) filters.submitter_name = submitterName;
+
+        const submitterId = document.getElementById("search-submitter-id").value.trim();
+        if (submitterId) {
+          const parsedId = Number(submitterId);
+          if (Number.isInteger(parsedId) && parsedId > 0) {
+            filters.submitter_id = parsedId;
+          }
+        }
+
         const submitStart = document.getElementById("search-submit-start").value;
         const submitEnd = document.getElementById("search-submit-end").value;
         const succeedStart = document.getElementById("search-succeed-start").value;
@@ -1249,7 +1907,7 @@
 
       function closeModal() {
         modal.hidden = true;
-        document.body.classList.remove("modal-open");
+        if (samplesModal.hidden) document.body.classList.remove("modal-open");
         if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
       }
 
@@ -1262,7 +1920,9 @@
       });
 
       document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && !modal.hidden) closeModal();
+        if (event.key !== "Escape") return;
+        if (!samplesModal.hidden) closeSamplesModal();
+        else if (!modal.hidden) closeModal();
       });
 
       linkFileInput.addEventListener("change", function () {
@@ -1270,7 +1930,7 @@
           fileNameHint.textContent = "已选择：" + linkFileInput.files[0].name;
           linkFileField.classList.remove("invalid");
         } else {
-          fileNameHint.textContent = "支持文本文件，当前仅在前端使用，暂不落库。";
+          fileNameHint.textContent = "支持文本文件，上传后将用于触发真实下载。";
         }
       });
 
@@ -1292,6 +1952,13 @@
 
         const datasetName = datasetNameInput.value.trim();
         const hasFile = linkFileInput.files && linkFileInput.files.length > 0;
+        const formatTypeInput = document.querySelector('input[name="format_type"]:checked');
+        const formatType = formatTypeInput ? formatTypeInput.value : "tar";
+
+        if (!API_BASE || !ENDPOINTS.datasets || !ENDPOINTS.downloadUpload) {
+          setModalError("页面配置已过期或接口配置缺失，请按 Ctrl + F5 强制刷新后再提交。");
+          return;
+        }
 
         if (!datasetName) {
           datasetNameField.classList.add("invalid");
@@ -1306,6 +1973,7 @@
 
         setSubmitLoading(true);
         try {
+          // 第一步: 在 datasets 表创建任务记录
           await apiRequest(ENDPOINTS.datasets, {
             method: "POST",
             body: JSON.stringify({
@@ -1314,10 +1982,21 @@
             })
           });
 
+          // 第二步: 上传链接文件, 触发 router-download 的真实下载
+          const formData = new FormData();
+          formData.append("projectID", datasetName);
+          formData.append("deliveryType", formatType);
+          formData.append("linkFile", linkFileInput.files[0]);
+
+          await apiRequest(ENDPOINTS.downloadUpload, {
+            method: "POST",
+            body: formData
+          });
+
           submitForm.reset();
-          fileNameHint.textContent = "支持文本文件，当前仅在前端使用，暂不落库。";
+          fileNameHint.textContent = "支持文本文件，上传后将用于触发真实下载。";
           closeModal();
-          showToast("下载任务提交成功。");
+          showToast("下载任务已提交，正在排队下载。");
 
           state.mode = "user";
           state.filters = null;

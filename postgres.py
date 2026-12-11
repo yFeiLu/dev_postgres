@@ -167,8 +167,25 @@ def _():
 
 
 @app.cell
+def _(conn):
+    command_tmp = """
+    ALTER TABLE samples
+        ADD COLUMN IF NOT EXISTS MD5 TEXT DEFAULT '';
+    """
+
+    with conn.cursor() as curT:
+        try:
+            curT.execute(command_tmp)
+            conn.commit()
+        except Exception as err:
+            conn.rollback()
+            print(str(err))
+    return
+
+
+@app.cell
 def _(conn, pd):
-    pd.read_sql_query("SELECT * FROM datasets", conn)
+    pd.read_sql_query("SELECT * FROM samples", conn)
     return
 
 

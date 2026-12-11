@@ -506,7 +506,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.routes.js"></script>
+  <script src="config.routes.js?v=20261211e"></script>
   <script>
     (function () {
       "use strict";
@@ -534,6 +534,21 @@
         return (stored || fromUrl || "").trim();
       }
 
+      function readIsAdmin() {
+        let stored = "";
+        try { stored = sessionStorage.getItem("nmop.is_admin") || ""; } catch (_) { /* ignore */ }
+
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = (params.get("is_admin") || "").trim();
+        const value = (stored || fromUrl || "false").toLowerCase();
+        if (value === "true" || value === "1" || value === "admin") return true;
+
+        const configuredAdminId = ROUTES.adminUserId !== undefined && ROUTES.adminUserId !== null
+          ? String(ROUTES.adminUserId)
+          : "";
+        return configuredAdminId !== "" && String(userId) === configuredAdminId;
+      }
+
       function initialsOf(name) {
         const trimmed = name.trim();
         if (!trimmed) return "U";
@@ -543,6 +558,7 @@
 
       const username = readUsername();
       const userId = readUserId();
+      const isAdmin = readIsAdmin();
       const userNameEl = document.getElementById("user-name");
       const welcomeNameEl = document.getElementById("welcome-name");
       const avatarEl = document.getElementById("user-avatar");
@@ -558,6 +574,7 @@
           sessionStorage.removeItem("nmop.username");
           sessionStorage.removeItem("nmop.email");
           sessionStorage.removeItem("nmop.user_id");
+          sessionStorage.removeItem("nmop.is_admin");
         } catch (_) { /* ignore */ }
         window.location.href = LOGIN_URL;
       });
@@ -588,6 +605,8 @@
           const params = new URLSearchParams();
           params.set("username", username);
           params.set("user_id", userId);
+          params.set("v", "20261211e");
+          if (isAdmin) params.set("is_admin", "1");
           window.location.href = page + "?" + params.toString();
         });
       }

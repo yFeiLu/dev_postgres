@@ -466,7 +466,7 @@
     </div>
   </main>
 
-  <script src="config.routes.js"></script>
+  <script src="config.routes.js?v=20261211e"></script>
   <script>
     (function () {
       "use strict";
@@ -617,6 +617,25 @@
         return "";
       }
 
+      // 管理员标识由后端根据 admin_user_id 判断
+      function extractIsAdmin(data) {
+        if (!data || typeof data !== "object") return false;
+        const candidates = [
+          data.is_admin,
+          data.data && data.data.is_admin,
+          data.role,
+          data.data && data.data.role
+        ];
+        for (let i = 0; i < candidates.length; i += 1) {
+          const value = candidates[i];
+          if (value === true || value === 1) return true;
+          if (typeof value === "string" && ["true", "1", "admin"].includes(value.toLowerCase())) {
+            return true;
+          }
+        }
+        return false;
+      }
+
       // 本地存储不可用时(如部分 file:// 场景)静默降级
       function safeSet(key, value) {
         try { sessionStorage.setItem(key, value); } catch (_) { /* ignore */ }
@@ -714,10 +733,12 @@
             || (register ? payload.username : payload.email.split("@")[0])
             || "用户";
           const userId = extractUserId(data);
+          const isAdmin = extractIsAdmin(data);
 
           safeSet("nmop.username", username);
           safeSet("nmop.email", payload.email);
           if (userId) safeSet("nmop.user_id", userId);
+          safeSet("nmop.is_admin", isAdmin ? "true" : "false");
 
           setStatus((register ? "注册成功" : "登录成功") + "，正在进入平台…", "success");
           navigated = true;
@@ -725,6 +746,7 @@
           window.setTimeout(function () {
             let target = DASHBOARD_URL + "?username=" + encodeURIComponent(username);
             if (userId) target += "&user_id=" + encodeURIComponent(userId);
+            target += "&is_admin=" + (isAdmin ? "1" : "0");
             window.location.href = target;
           }, 450);
         } catch (err) {

@@ -8,12 +8,20 @@ window.NMOP_ROUTES = {
   // FastAPI 服务地址
   apiBase: "http://192.168.2.12:20088",
 
+  // 超级管理员用户 ID
+  // 仅用于前端展示控制; 必须与 apis/config.postgres.yaml 中的 admin_user_id 保持一致
+  adminUserId: 26,
+
   // 接口路径
   endpoints: {
     signin: "/signin",
     signup: "/signup",
     datasets: "/datasets",
-    datasetsSearch: "/datasets/search"
+    datasetsSearch: "/datasets/search",
+    datasetsExport: "/datasets/export",
+    downloadUpload: "/autoDown/upload",
+    samples: "/samples",
+    samplesExport: "/samples/export"
   },
 
   // 页面路径
