@@ -1,0 +1,19 @@
+# SMTP 服务
+SMTP_SERVER: "smtp.qiye.163.com"
+SMTP_PORT: 465
+FROM: "luyanfei@novoprotein.com.cn"
+FIX_CC: 
+  - "18712314305@163.com"
+PASSWORD: "jXNaPmV$rP3XbzxX"
+
+# 附件格式
+ATTACHMENT_FORMAT: 
+  - suffix: ["txt","TXT","html","HTML"]
+    maintype: "text"
+    subtype: "plain"
+  - suffix: ["docx", "DOCX"]
+    maintype: "application"
+    subtype: "octet-stream"
+  - suffix: ["pdf", "PDF"]
+    maintype: "application"
+    subtype: "pdf"

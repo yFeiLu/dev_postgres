@@ -13,4 +13,5 @@
       unsatisfiable.
 
 hint: While the active Python version is 3.12, the resolution failed for other Python versions supported by your project. Consider limiting your project's supported Python versions using `requires-python`.
-hint: If you want to add the package regardless of the failed resolution, provide the `--frozen` flag to skip locking and syncing
+hint: If you want to add the package regardless of the failed resolution, provide the `--frozen` flag to skip locking and syncing[W 261214 14:53:45 compiler:353] pytest is not installed, skipping assertion rewriting
+[W 261214 14:53:56 compiler:353] pytest is not installed, skipping assertion rewriting

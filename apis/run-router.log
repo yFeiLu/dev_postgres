@@ -6,3 +6,7 @@ INFO:     Uvicorn running on http://0.0.0.0:20088 (Press CTRL+C to quit)
 INFO:     10.3.1.89:63246 - "GET /datasets?user_id=26&page=1&page_size=10 HTTP/1.1" 200 OK
 INFO:     10.3.1.89:63255 - "OPTIONS /datasets/search HTTP/1.1" 200 OK
 INFO:     10.3.1.89:63255 - "POST /datasets/search HTTP/1.1" 200 OK
+INFO:     10.3.1.89:56064 - "GET /datasets?user_id=26&page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     10.3.1.89:56064 - "GET /samples?user_id=26&dataset_name=X101SC26021935-Z01-J285 HTTP/1.1" 200 OK
+INFO:     10.3.1.89:64059 - "GET /datasets?user_id=26&page=1&page_size=10 HTTP/1.1" 200 OK
+INFO:     10.3.1.89:64059 - "GET /datasets?user_id=26&page=1&page_size=10 HTTP/1.1" 200 OK

@@ -359,5 +359,82 @@ def _(conn):
     return
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 02. 测试邮件服务
+    """)
+    return
+
+
+@app.cell
+def _():
+    from pydantic_settings import BaseSettings, SettingsConfigDict
+    from pathlib import Path
+    class MailSettings(BaseSettings):
+        SMTP_HOST : str
+        SMTP_PORT : 465
+        SMTP_USERNAME : str
+        SMTP_PASSWORD : str
+        SMTP_USE_TLS : bool = True
+        SMTP_START_TLS : bool = True
+        MAIL_FROM : str
+
+
+
+    return (Path,)
+
+
+@app.cell
+def _(Path):
+    from email.message import EmailMessage
+    import aiosmtplib
+    import asyncio
+    msg = EmailMessage()
+    msg["From"] = "luyanfei@novoprotein.com.cn"
+    msg["To"] = "18712314305@163.com"
+    msg["Cc"] = "yfeilu8@gmail.com, yfei47444@126.com"
+    msg["Subject"] = "你好"
+    body = """
+    Hello: 
+        world.
+        测试不同附件格式
+    """
+    msg.set_content(body)
+    # 测试授权码
+    pwd = "jXNaPmV$rP3XbzxX"
+
+    supp_docx = Path("./test.supp.docx")
+    supp_pdf = Path("./test.supp.pdf")
+    msg.add_attachment(
+        supp_docx.read_bytes(),
+        maintype="application",
+        subtype="octet-stream",
+        filename=supp_docx.name,
+    )
+    msg.add_attachment(
+        supp_pdf.read_bytes(),
+        maintype="application",
+        subtype="pdf",
+        filename=supp_pdf.name,
+    )
+    return aiosmtplib, msg, pwd
+
+
+@app.cell
+async def _(aiosmtplib, msg, pwd):
+    async def test_email():
+        await aiosmtplib.send(
+            msg,
+            hostname="smtp.qiye.163.com",
+            port=465,
+            username="luyanfei@novoprotein.com.cn",
+            password=pwd,
+            use_tls=True
+        )
+    await test_email()
+    return
+
+
 if __name__ == "__main__":
     app.run()
