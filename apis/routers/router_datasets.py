@@ -5,7 +5,7 @@
     GET  /datasets          查询当前用户的全部数据集 (分页)
     POST /datasets/search   按条件精确查询当前用户的数据集 (分页)
 
-数据库连接与操作统一由 ``postgres_operation.Operator`` 提供.
+数据库连接与操作统一由 ``utils.postgres_operation.Operator`` 提供.
 本模块只定义路由, 由 ``apis/app.py`` 聚合后统一提供正式 API 服务.
 """
 
@@ -24,7 +24,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from pydantic import BaseModel, Field
 
-from postgres_operation import (
+from utils.postgres_operation import (
     DATASET_STATUSES,
     ConfigurationError,
     DatabaseError,

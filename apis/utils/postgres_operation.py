@@ -5,7 +5,7 @@
 1. ``Operator`` 封装 psycopg2 连接及增删改查, router 中不再直接写连接逻辑与 SQL;
 2. 每次接口请求创建一个 ``Operator`` 实例, 请求结束时通过上下文管理器关闭连接;
 3. 将 psycopg2 异常转换为自定义异常, router 不直接依赖 psycopg2;
-4. ``init_database()`` 根据 config.postgres.yaml 中的表结构创建缺失的数据表,
+4. ``init_database()`` 根据 configs/postgres_server.yaml 中的表结构创建缺失的数据表,
    数据库本身仍由人工创建, 该函数仅用于手动初始化表结构.
 """
 
@@ -23,9 +23,17 @@ from psycopg2.extras import RealDictCursor
 logger = logging.getLogger("nmop.postgres")
 
 BASE_DIR = Path(__file__).resolve().parent
-CONFIG_PATH = BASE_DIR / "config.postgres.yaml"
+APIS_DIR = BASE_DIR.parent
+CONFIG_PATH = APIS_DIR / "configs" / "postgres_server.yaml"
 
 DATASET_STATUSES = ("queued", "downloading", "succeed", "error")
+ON_DELETE_ACTIONS = {
+    "CASCADE",
+    "RESTRICT",
+    "SET NULL",
+    "SET DEFAULT",
+    "NO ACTION",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -63,7 +71,7 @@ class ForeignKeyViolationError(DatabaseError):
 # 配置读取
 # ---------------------------------------------------------------------------
 def load_config(path: str | Path | None = None) -> dict[str, Any]:
-    """读取数据库配置文件, 默认读取 apis/config.postgres.yaml."""
+    """读取数据库配置文件, 默认读取 apis/configs/postgres_server.yaml."""
     config_path = Path(path).expanduser() if path else CONFIG_PATH
     if not config_path.is_file():
         raise ConfigurationError(f"数据库配置文件不存在: {config_path}")
@@ -779,6 +787,15 @@ def _build_column_sql(
             + sql.SQL(")")
         )
 
+        on_delete = references.get("on_delete")
+        if on_delete:
+            action = str(on_delete).strip().upper()
+            if action not in ON_DELETE_ACTIONS:
+                raise ConfigurationError(
+                    f"表 {table_name} 的字段 {column_name} 使用了不支持的 on_delete: {on_delete}"
+                )
+            parts.append(sql.SQL(" ON DELETE ") + sql.SQL(action))
+
     allowed_values = column.get("allowed_values")
     if allowed_values:
         check_name = f"{table_name}_{column_name}_check"
@@ -804,19 +821,41 @@ def _build_table_constraint_sql(
     constraint_type = str(constraint.get("type", "")).upper()
     columns = constraint.get("columns") or []
 
-    if constraint_type != "UNIQUE":
-        raise ConfigurationError(
-            f"暂不支持表级约束类型: {constraint_type or '(空)'}"
-        )
-    if not columns:
-        raise ConfigurationError(f"表级约束 {constraint_name} 缺少 columns 定义")
-
-    return (
+    prefix = (
         sql.SQL("CONSTRAINT ")
         + sql.Identifier(constraint_name)
-        + sql.SQL(" UNIQUE (")
-        + sql.SQL(", ").join(sql.Identifier(str(column)) for column in columns)
-        + sql.SQL(")")
+    )
+
+    if constraint_type in ("UNIQUE", "PRIMARY KEY"):
+        if not columns:
+            raise ConfigurationError(
+                f"表级约束 {constraint_name} 缺少 columns 定义"
+            )
+        keyword = "UNIQUE" if constraint_type == "UNIQUE" else "PRIMARY KEY"
+        return (
+            prefix
+            + sql.SQL(" " + keyword + " (")
+            + sql.SQL(", ").join(
+                sql.Identifier(str(column)) for column in columns
+            )
+            + sql.SQL(")")
+        )
+
+    if constraint_type == "CHECK":
+        expression = constraint.get("expression")
+        if not expression:
+            raise ConfigurationError(
+                f"CHECK 约束 {constraint_name} 缺少 expression 定义"
+            )
+        return (
+            prefix
+            + sql.SQL(" CHECK (")
+            + sql.SQL(str(expression))
+            + sql.SQL(")")
+        )
+
+    raise ConfigurationError(
+        f"暂不支持表级约束类型: {constraint_type or '(空)'}"
     )
 
 
@@ -881,11 +920,11 @@ def _order_tables(tables: Mapping[str, Any]) -> list[str]:
 
 
 def init_database(config: Mapping[str, Any] | None = None) -> list[str]:
-    """根据 config.postgres.yaml 创建缺失的数据表.
+    """根据 configs/postgres_server.yaml 创建缺失的数据表.
 
     仅创建表结构, 不创建数据库, 不修改已有表. 该函数需要手动执行::
 
-        python apis/postgres_operation.py
+        python apis/utils/postgres_operation.py
     """
     current_config = dict(config) if config is not None else load_config()
     tables = current_config.get("tables") or {}

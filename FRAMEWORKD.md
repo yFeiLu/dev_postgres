@@ -41,21 +41,22 @@ NMOP 是一个面向内网用户的多组学数据自助分析平台，总体设
 ┌──────────────────────────────┐
 │ FastAPI 聚合服务 app.py       │
 │                              │
-│ router-login.py              │
-│ router-datasets.py           │
-│ router-download.py           │
-│ router-samples.py            │
+│ routers/router_login.py      │
+│ routers/router_datasets.py   │
+│ routers/router_download.py   │
+│ routers/router_samples.py    │
 └──────────────┬───────────────┘
                │ psycopg2
                ▼
 ┌──────────────────────────────┐
 │ PostgreSQL: trypost          │
 │ users / datasets / samples   │
-│ analyses（待扩展）            │
+│ analyses / analysis_datasets │
+│ analysis_samples             │
 └──────────────────────────────┘
 
 下载后台：
-router-download.py
+routers/router_download.py
   → aria2c 下载链接文件
   → tar 解包 / directory 交付
   → md5sum 校验
@@ -78,15 +79,22 @@ task.postgresql_try/
 │
 ├── apis/
 │   ├── app.py                      # FastAPI 聚合入口
-│   ├── config.postgres.yaml        # PostgreSQL 连接与表结构定义
-│   ├── config.router.download.yaml # 下载路由配置
-│   ├── postgres_operation.py       # 统一数据库操作层
-│   ├── router-login.py             # 登录/注册
-│   ├── router-datasets.py          # 数据集创建、查询、筛选
-│   ├── router-download.py          # 上传链接、真实下载、样本解析
-│   ├── router-samples.py           # 样本查询
 │   ├── backfill_samples.py         # 历史样本元数据回填脚本
-│   └── api-helper.md               # 接口使用说明
+│   ├── table_creator.py            # 实际分析表创建 SQL
+│   ├── api-helper.md               # 接口使用说明
+│   ├── configs/
+│   │   ├── postgres_server.yaml    # PostgreSQL 连接与表结构定义
+│   │   ├── local_server.yaml       # 当前服务器本地化参数（下载/分析路径、软件路径等）
+│   │   ├── email_server.yaml       # 邮件服务器配置
+│   │   └── analysis_server.yaml    # 分析服务配置
+│   ├── routers/
+│   │   ├── router_login.py         # 登录/注册
+│   │   ├── router_datasets.py      # 数据集创建、查询、筛选
+│   │   ├── router_download.py      # 上传链接、真实下载、样本解析
+│   │   └── router_samples.py       # 样本查询
+│   └── utils/
+│       ├── postgres_operation.py   # 统一数据库操作层
+│       └── email_server.py         # 邮件操作工具（待接入）
 │
 ├── htmls/
 │   ├── config.routes.js            # 前端统一接口和页面路由配置
@@ -128,7 +136,7 @@ uv sync
 - `tar`：解包
 - `md5sum`：MD5 校验
 
-当前下载工具路径在 `apis/config.router.download.yaml` 中配置：
+当前下载工具路径在 `apis/configs/local_server.yaml` 中配置：
 
 ```yaml
 aria2_tool: "/usr/bin/aria2c"
@@ -138,13 +146,13 @@ aria2_tool: "/usr/bin/aria2c"
 
 本机 Docker 部署，默认端口 `5432`，数据库名 `trypost`。
 
-连接信息统一在 `apis/config.postgres.yaml` 中维护。
+连接信息统一在 `apis/configs/postgres_server.yaml` 中维护。
 
 ---
 
 ## 5. 配置文件设计
 
-### 5.1 `apis/config.postgres.yaml`
+### 5.1 `apis/configs/postgres_server.yaml`
 
 负责数据库连接和所有表结构定义。
 
@@ -173,20 +181,20 @@ admin_user_id: 26
 | `unique` | 是否唯一 |
 | `default` | 字面默认值，例如 `"queued"`、`""` |
 | `default_sql` | SQL 表达式默认值，例如 `CURRENT_TIMESTAMP` |
-| `references` | 外键，格式 `{table: users, column: id}` |
+| `references` | 外键，格式 `{table: users, column: id, on_delete: RESTRICT}`，`on_delete` 支持 `CASCADE/RESTRICT/SET NULL/SET DEFAULT/NO ACTION` |
 | `allowed_values` | 生成 `CHECK (column IN (...))` |
-| 表级 `constraints` | 当前支持 `UNIQUE` 组合约束 |
+| 表级 `constraints` | 支持 `UNIQUE`、`PRIMARY KEY`、`CHECK`；`CHECK` 使用 `expression` 字段 |
 
 `init_database()` 会根据这些定义生成 `CREATE TABLE IF NOT EXISTS`，但：
 
 - 不创建数据库本身；
 - 不修改已有表结构；
 - 仅手动执行；
-- 没有字段定义的表（例如当前 `analyses`）会跳过。
+- 没有字段定义的表会跳过。
 
-### 5.2 `apis/config.router.download.yaml`
+### 5.2 `apis/configs/local_server.yaml`
 
-真实下载配置：
+服务器本地化配置：保存与当前服务器环境相关的路径、软件和并发参数，迁移到新设备时需要调整。当前内容：
 
 ```yaml
 TargetDatabase: "/home/novo/bioinfo/develop/task.postgresql_try/rawdata"
@@ -207,6 +215,8 @@ fastq_suffix:
 - `aria2_tool`：下载工具路径；
 - `threads` / `chunks`：aria2 并发参数；
 - `fastq_suffix`：用于从文件名识别样本名的 FASTQ 后缀列表。
+
+后续可将分析数据路径、分析软件路径等本地化参数继续加入本文件；`apis/configs/analysis_server.yaml` 预留给分析服务相关配置（当前为空）。
 
 ### 5.3 `htmls/config.routes.js`
 
@@ -297,21 +307,72 @@ dataset_sample_unique UNIQUE (dataset_id, sample_name)
 
 同一数据集内样本名不可重复；跨数据集可以重复。
 
-### 6.4 analyses
+### 6.4 analyses 与分析关联表
 
-当前只有占位配置，尚无字段定义。后续 Snakemake 分析任务应在此基础上扩展：
+实际表结构以 `apis/table_creator.py` 为准，与 `configs/postgres_server.yaml` 保持一致。
 
-- 关联 `datasets.id`；
-- 记录分析类型、参数、状态、日志路径、结果路径、开始/完成时间。
+#### analyses
+
+| 字段 | 类型 | 约束/说明 |
+|---|---|---|
+| `id` | BIGINT | 主键，自增 Identity |
+| `submitter_id` | INTEGER | 非空，外键 -> `users.id`，`ON DELETE RESTRICT` |
+| `analysis_name` | VARCHAR(255) | 非空，唯一 |
+| `analysis_type` | VARCHAR(255) | 非空，例如 transcriptome / cuttag / atacseq |
+| `params` | JSONB | 非空，默认 `{}`，通用参数与特异参数 |
+| `status` | TEXT | 非空，默认 `queued` |
+| `result_common` | JSONB | 非空，默认 `{}`，通用结果 |
+| `result_specific` | JSONB | 非空，默认 `{}`，类型特异结果 |
+| `report_path` | TEXT | 非空，默认 `''`，结果报告路径 |
+| `created_at` | TIMESTAMPTZ | 默认 CURRENT_TIMESTAMP |
+| `succeed_at` | TIMESTAMPTZ | 可空，成功时间 |
+
+#### analysis_datasets
+
+| 字段 | 类型 | 约束/说明 |
+|---|---|---|
+| `analysis_id` | BIGINT | 非空，外键 -> `analyses.id`，`ON DELETE CASCADE` |
+| `dataset_id` | BIGINT | 非空，外键 -> `datasets.id`，`ON DELETE CASCADE` |
+| `created_at` | TIMESTAMPTZ | 非空，默认 CURRENT_TIMESTAMP |
+
+约束：
+
+- 组合主键 `analysis_datasets_pkey (analysis_id, dataset_id)`
+- 无独立 `id` 字段
+
+#### analysis_samples
+
+| 字段 | 类型 | 约束/说明 |
+|---|---|---|
+| `analysis_id` | BIGINT | 非空，外键 -> `analyses.id`，`ON DELETE CASCADE` |
+| `sample_id` | BIGINT | 非空，外键 -> `samples.id`，`ON DELETE CASCADE` |
+| `group_name` | TEXT | 非空，默认 `'default'`，不允许空白 |
+| `biosample` | TEXT | 非空，默认 `'default'`，不允许空白 |
+| `biological_replicate` | INTEGER | 非空，默认 `1`，要求 `>= 1` |
+| `technical_replicate` | INTEGER | 非空，默认 `1`，要求 `>= 1` |
+
+约束：
+
+- 组合主键 `analysis_samples_pkey (analysis_id, sample_id)`
+- 唯一约束 `analysis_design_unique (analysis_id, group_name, biosample, biological_replicate, technical_replicate)`
+- CHECK 约束：
+  - `check_group_name_not_blank`
+  - `check_biosample_not_blank`
+  - `check_biological_replicate_ge1`
+  - `check_technical_replicate_ge1`
+
+> 分析创建流程应保证选中的样本属于 `analysis_datasets` 中选中的数据集，该跨表约束由应用层校验。
+
+> 当前实际表中 `analyses` 没有 `log_path`、`error_message`、`updated_at` 等扩展字段；后续如有需要需先迁移数据库再更新本配置。
 
 ---
 
-## 7. 数据库访问层 `postgres_operation.py`
+## 7. 数据库访问层 `utils/postgres_operation.py`
 
 所有 Router 不允许直接使用 psycopg2 或手写连接参数。统一使用：
 
 ```python
-from postgres_operation import Operator, load_config
+from utils.postgres_operation import Operator, load_config
 
 with Operator(load_config()) as operator:
     ...
@@ -387,7 +448,7 @@ Router 捕获这些异常并转换为统一响应。
 ### 7.5 初始化表结构
 
 ```bash
-python apis/postgres_operation.py
+python apis/utils/postgres_operation.py
 ```
 
 只在需要初始化缺失表时手动运行，不随服务启动自动执行。
@@ -398,7 +459,7 @@ python apis/postgres_operation.py
 
 `apis/app.py`：
 
-1. 扫描 `apis/router-*.py`；
+1. 扫描 `apis/routers/router_*.py`；
 2. 通过 importlib 按文件加载模块；
 3. 查找模块中的 `router` 变量；
 4. 注册到同一个 FastAPI 应用；
@@ -407,7 +468,7 @@ python apis/postgres_operation.py
 
 新增路由文件必须：
 
-- 文件名符合 `router-*.py`；
+- 文件名符合 `apis/routers/router_*.py`；
 - 定义 `router = APIRouter(...)`；
 - 不需要修改 `app.py`。
 
@@ -489,7 +550,7 @@ uvicorn app:app --app-dir apis --host 0.0.0.0 --port 20088
 - `sessionStorage.nmop.user_id`
 - `sessionStorage.nmop.is_admin`
 
-`htmls/config.routes.js` 中同时维护 `adminUserId`（仅用于前端展示控制），必须与 `apis/config.postgres.yaml` 的 `admin_user_id` 保持一致。即使旧会话没有 `nmop.is_admin`，前端也会按 userId 与 adminUserId 的匹配关系显示管理员列。
+`htmls/config.routes.js` 中同时维护 `adminUserId`（仅用于前端展示控制），必须与 `apis/configs/postgres_server.yaml` 的 `admin_user_id` 保持一致。即使旧会话没有 `nmop.is_admin`，前端也会按 userId 与 adminUserId 的匹配关系显示管理员列。
 
 ### 9.3 数据集
 
@@ -641,7 +702,7 @@ Excel 列：样本名、数据集编号、method、size、MD5、创建时间。
 
 ### 9.6 管理员可见性
 
-`apis/config.postgres.yaml` 中配置：
+`apis/configs/postgres_server.yaml` 中配置：
 
 ```yaml
 admin_user_id: 26
@@ -865,7 +926,7 @@ parse_samples(download_dir: Path, suffixes: Sequence[str]) -> list[dict]
 ### 13.1 初始化数据库表
 
 ```bash
-python apis/postgres_operation.py
+python apis/utils/postgres_operation.py
 ```
 
 ### 13.2 启动 API
@@ -919,7 +980,7 @@ python apis/backfill_samples.py --apply --dataset X101SC26021935-Z01-J285
 脚本行为：
 
 - 扫描 `rawdata/<dataset_name>` 目录；
-- 复用 `router-download.py` 的 `parse_samples()`；
+- 复用 `router_download.py` 的 `parse_samples()`；
 - 只更新数据库中已存在的 `samples` 行；
 - 不插入缺失样本；
 - 不修改 `datasets.status`；
@@ -935,7 +996,7 @@ email:    admin123@novo.com
 id:       26
 ```
 
-并在 `apis/config.postgres.yaml` 中配置：
+并在 `apis/configs/postgres_server.yaml` 中配置：
 
 ```yaml
 admin_user_id: 26
@@ -1011,12 +1072,12 @@ admin_user_id: 26
 2. 所有前端接口路径必须来自 `config.routes.js`；
 3. 所有接口返回统一 `{code, data, message}`；
 4. 新增 Router：
-   - 创建 `apis/router-xxx.py`
+   - 在 `apis/routers/` 创建 `router_xxx.py`
    - 定义 `router = APIRouter(...)`
    - `app.py` 自动发现；
 5. 新增数据表：
-   - 更新 `config.postgres.yaml`
-   - 更新 `postgres_operation.py` 业务方法
+   - 更新 `configs/postgres_server.yaml`
+   - 更新 `utils/postgres_operation.py` 业务方法
    - 手动运行 `init_database`
 6. 修改前端配置后：
    - 更新 `config.routes.js`
@@ -1041,7 +1102,7 @@ admin_user_id: 26
 - 下载失败后重试流程不完整；
 - `directory` 模式下样本只扫描顶层目录；
 - 样本查询接口暂未分页；
-- `analyses` 表和 Snakemake 分析尚未实现；
+- `analyses` 相关接口和 Snakemake 分析流程尚未实现（分析表结构已创建）；
 - 上传文件和 `.links` 文件未自动清理。
 
 ### 建议后续工作
@@ -1050,7 +1111,7 @@ admin_user_id: 26
 2. 将下载任务持久化为独立队列表，由独立 worker 消费；
 3. 增加任务重试、取消、日志查看；
 4. 增加样本分页、排序和更丰富的筛选；
-5. 实现 `analyses` 表；
+5. 实现 analyses 相关接口和 Snakemake 分析流程；
 6. 接入 Snakemake：
    - 创建分析任务接口；
    - 后台执行 workflow；
@@ -1065,9 +1126,9 @@ admin_user_id: 26
 ## 17. 新 Agent 快速上手清单
 
 1. 阅读 `TASK.md` 和本文档；
-2. 检查 `apis/config.postgres.yaml` 与数据库实际结构；
-3. 检查 `apis/config.router.download.yaml` 中的路径和 aria2 工具；
-4. 运行 `python apis/postgres_operation.py` 确保表结构存在；
+2. 检查 `apis/configs/postgres_server.yaml` 与数据库实际结构；
+3. 检查 `apis/configs/local_server.yaml` 中的路径和 aria2 工具；
+4. 运行 `python apis/utils/postgres_operation.py` 确保表结构存在；
 5. 启动 API 和前端静态服务；
 6. 用测试账号完成登录；
 7. 创建一个数据集，上传一个本地可下载的 tar.gz 链接文件；
@@ -1096,5 +1157,6 @@ admin_user_id: 26
 - [x] 历史样本元数据回填脚本
 - [x] 超级管理员数据可见性
 - [x] 管理员按提交用户/用户id筛选
-- [ ] analyses / Snakemake 分析流程
+- [x] analyses / analysis_datasets / analysis_samples 表结构
+- [ ] analyses 接口与 Snakemake 分析流程
 - [ ] 正式登录会话与权限控制

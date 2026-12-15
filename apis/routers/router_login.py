@@ -4,7 +4,7 @@
     POST /signup  注册
     POST /signin  登录
 
-数据库连接与操作统一由 ``postgres_operation.Operator`` 提供;
+数据库连接与操作统一由 ``utils.postgres_operation.Operator`` 提供;
 密码使用 argon2 的 ``PasswordHasher`` 生成与校验.
 
 本模块只定义路由, 由 ``apis/app.py`` 聚合后统一提供正式 API 服务::
@@ -24,7 +24,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from postgres_operation import (
+from utils.postgres_operation import (
     ConfigurationError,
     DatabaseError,
     DuplicateRecordError,

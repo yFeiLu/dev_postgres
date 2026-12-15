@@ -1,7 +1,7 @@
 """NMOP 样本相关接口.
 
 提供当前用户样本的筛选查询和 Excel 导出能力.
-数据库操作统一通过 ``postgres_operation.Operator`` 完成.
+数据库操作统一通过 ``utils.postgres_operation.Operator`` 完成.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from postgres_operation import (
+from utils.postgres_operation import (
     ConfigurationError,
     DatabaseError,
     Operator,

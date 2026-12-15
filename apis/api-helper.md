@@ -1,30 +1,39 @@
 # NMOP API 说明文档
 
-本文档说明 NMOP 平台 FastAPI 服务的框架结构，以及 `apis/router-*.py` 中各接口的输入输出规范。
+本文档说明 NMOP 平台 FastAPI 服务的框架结构，以及 `apis/routers/router_*.py` 中各接口的输入输出规范。
 
 ## 1. 服务框架结构
 
 ```text
 task.postgresql_try/
 ├── apis/
-│   ├── app.py                  # 聚合入口：自动发现并注册 router-*.py
-│   ├── config.postgres.yaml    # 数据库连接与表结构配置
-│   ├── config.router.download.yaml  # 真实下载路由配置
-│   ├── postgres_operation.py   # 统一数据库操作层 (Operator / init_database)
-│   ├── router-login.py         # 登录 / 注册路由
-│   ├── router-datasets.py      # 数据集查询 / 任务记录路由
-│   ├── router-download.py      # 文件上传与真实下载路由
-│   └── router-samples.py       # 样本查询路由
+│   ├── app.py                      # 聚合入口：自动发现并注册 routers/router_*.py
+│   ├── api-helper.md               # 接口说明文档
+│   ├── backfill_samples.py         # 历史样本元数据回填脚本
+│   ├── table_creator.py            # 实际分析表创建 SQL
+│   ├── configs/
+│   │   ├── postgres_server.yaml    # PostgreSQL 连接与表结构配置
+│   │   ├── local_server.yaml       # 当前服务器本地化参数（路径/工具等）
+│   │   ├── email_server.yaml       # 邮件服务器配置
+│   │   └── analysis_server.yaml    # 分析服务配置
+│   ├── routers/
+│   │   ├── router_login.py         # 登录 / 注册路由
+│   │   ├── router_datasets.py      # 数据集查询 / 任务记录路由
+│   │   ├── router_download.py      # 文件上传与真实下载路由
+│   │   └── router_samples.py       # 样本查询路由
+│   └── utils/
+│       ├── postgres_operation.py   # 统一数据库操作层 (Operator / init_database)
+│       └── email_server.py         # 邮件操作工具（待接入）
 └── htmls/
-    ├── config.routes.js        # 前端统一路由与接口地址配置
-    ├── login.html              # 登录 / 注册页面
-    ├── dashboard.html          # 登录后工作台
-    └── downloads.html          # 数据下载模块页面
+    ├── config.routes.js            # 前端统一路由与接口地址配置
+    ├── login.html                  # 登录 / 注册页面
+    ├── dashboard.html              # 登录后工作台
+    └── downloads.html              # 数据下载模块页面
 ```
 
 ### 1.1 聚合方式
 
-`apis/app.py` 会扫描 `apis/router-*.py`，加载每个模块中名为 `router` 的 `APIRouter` 对象并注册到同一个 FastAPI 应用。新增路由时只需创建 `router-xxx.py` 并定义 `router`，无需修改 `app.py`。
+`apis/app.py` 会扫描 `apis/routers/router_*.py`，加载每个模块中名为 `router` 的 `APIRouter` 对象并注册到同一个 FastAPI 应用。新增路由时只需在 `routers` 下创建 `router_xxx.py` 并定义 `router`，无需修改 `app.py`。
 
 ### 1.2 启动方式
 
@@ -44,10 +53,10 @@ uvicorn app:app --app-dir apis --host 0.0.0.0 --port 20088
 
 ### 1.3 数据库连接
 
-所有数据库访问统一通过 `postgres_operation.Operator` 完成，路由脚本中不再直接使用 psycopg2 或手写连接逻辑：
+所有数据库访问统一通过 `utils.postgres_operation.Operator` 完成，路由脚本中不再直接使用 psycopg2 或手写连接逻辑：
 
 - 每个接口请求通过 `with Operator(load_config()) as operator:` 创建一个实例
-- 连接参数统一从 `apis/config.postgres.yaml` 读取
+- 连接参数统一从 `apis/configs/postgres_server.yaml` 读取
 - 写操作自动提交，异常自动回滚
 - psycopg2 异常会转换为 `DuplicateRecordError`、`RecordNotFoundError`、`DatabaseError` 等自定义异常
 - `Operator` 同时提供业务方法（如 `get_user_by_email`、`create_dataset`、`query_datasets`）和通用方法（`fetch_one`、`fetch_all`、`execute`、`execute_returning`）
@@ -55,10 +64,10 @@ uvicorn app:app --app-dir apis --host 0.0.0.0 --port 20088
 初始化缺失的数据表（手动执行，不随服务启动自动运行）：
 
 ```bash
-python apis/postgres_operation.py
+python apis/utils/postgres_operation.py
 ```
 
-该命令根据 `config.postgres.yaml` 中的 `tables` 定义执行 `CREATE TABLE IF NOT EXISTS`，不会创建数据库，也不会修改已有表结构。
+该命令根据 `configs/postgres_server.yaml` 中的 `tables` 定义执行 `CREATE TABLE IF NOT EXISTS`，不会创建数据库，也不会修改已有表结构。
 
 ### 1.4 通用返回格式
 
@@ -79,7 +88,7 @@ python apis/postgres_operation.py
 
 ### 1.5 超级管理员数据可见性
 
-`apis/config.postgres.yaml` 中维护超级管理员用户 ID：
+`apis/configs/postgres_server.yaml` 中维护超级管理员用户 ID：
 
 ```yaml
 admin_user_id: 26
@@ -127,7 +136,7 @@ adminUserId: 26
 
 ---
 
-## 2. 登录相关路由：`router-login.py`
+## 2. 登录相关路由：`router_login.py`
 
 路由前缀：无，接口直接位于根路径。
 
@@ -234,7 +243,7 @@ adminUserId: 26
 
 ---
 
-## 3. 数据集相关路由：`router-datasets.py`
+## 3. 数据集相关路由：`router_datasets.py`
 
 用于提交下载任务、查询当前用户的下载任务以及按条件筛选任务。
 
@@ -471,7 +480,7 @@ Excel 列：
 
 ---
 
-## 4. 下载相关路由：`router-download.py`
+## 4. 下载相关路由：`router_download.py`
 
 ### 4.1 上传链接文件并启动下载
 
@@ -526,7 +535,7 @@ curl -X POST "http://192.168.2.12:20088/autoDown/upload" \
 2. 使用 `aria2c` 下载链接文件中的数据
 3. `tar` 模式自动解包并整理文件
 4. 校验 `MD5.txt`
-5. MD5 校验成功后，仅扫描项目目录**顶层**中匹配 `config.router.download.yaml` 中 `fastq_suffix` 的文件
+5. MD5 校验成功后，仅扫描项目目录**顶层**中匹配 `configs/local_server.yaml` 中 `fastq_suffix` 的文件
 6. 按样本名 glob 该样本的全部 FASTQ 文件：1 个文件为 SE，2 个文件为 PE
 7. 读取第一条序列长度，组合为 `SE100` / `PE150` 形式的 `method`
 8. 汇总样本文件大小，格式化为 `1024.2MB` 形式的 `size`
@@ -534,7 +543,7 @@ curl -X POST "http://192.168.2.12:20088/autoDown/upload" \
 10. 将 `sample_name / method / size / md5` 写入 `samples` 表；重复样本更新元数据
 11. 成功时更新为 `succeed` 并写入 `succeed_at`；任一步失败更新为 `error`
 
-下载配置位于 `apis/config.router.download.yaml`：
+服务器本地化配置位于 `apis/configs/local_server.yaml`（当前主要提供下载路径、软件路径和解析参数，后续可扩展分析路径等）：
 
 ```yaml
 TargetDatabase: "/home/novo/bioinfo/develop/task.postgresql_try/rawdata"
@@ -548,7 +557,7 @@ fastq_suffix:
 
 ---
 
-## 5. 样本相关路由：`router-samples.py`
+## 5. 样本相关路由：`router_samples.py`
 
 ### 5.1 查询用户样本
 

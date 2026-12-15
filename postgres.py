@@ -271,91 +271,152 @@ def _(mo):
 
 
 @app.cell
+def _():
+    # command = """
+    # CREATE TABLE IF NOT EXISTS samples (
+    #     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    
+    #     sample_name VARCHAR(255) NOT NULL,
+
+    #     dataset_id BIGINT NOT NULL
+    #         REFERENCES public.datasets(id) 
+    #         ON DELETE CASCADE,
+
+    #     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    #     CONSTRAINT dataset_sample_unique
+    #         UNIQUE (dataset_id, sample_name)
+    # );
+    # """
+    # try:
+    #     with conn.cursor() as cur:
+    #         cur.execute(command)
+    #         conn.commit()
+    # except Exception as err:
+    #     print(str(err))
+    #     conn.rollback()
+    return
+
+
+@app.cell(hide_code=True)
+def _():
+    # class Sample():
+    #     def __init__(self, sample_name, dataset_id):
+    #         self.target_table = "samples"
+    #         self.sample_name = sample_name
+    #         self.dataset_id = dataset_id
+
+
+    # def insert_sample(conn, obj):
+    #     if (table := obj.target_table) == "samples":
+    #         command = f"""
+    #         INSERT INTO {table} (
+    #             sample_name,
+    #             dataset_id
+    #         )
+    #         VALUES (%s, %s);
+    #         """
+    #         value = (obj.sample_name, obj.dataset_id)
+    #     else:
+    #         return 
+    #     try:
+    #         with conn.cursor() as cur:
+    #             cur.execute(command, value)
+    #             conn.commit()
+    #     except Exception as err:
+    #         conn.rollback()
+    #         print(str(err))
+    #     return
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 01.4 创建 analyses 表
+    """)
+    return
+
+
+@app.cell
 def _(conn):
-    command = """
-    CREATE TABLE IF NOT EXISTS samples (
+    command_analyses = """
+    CREATE TABLE IF NOT EXISTS analyses (
         id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    
-        sample_name VARCHAR(255) NOT NULL,
 
-        dataset_id BIGINT NOT NULL
-            REFERENCES public.datasets(id) 
-            ON DELETE CASCADE,
+        submitter_id INTEGER NOT NULL
+            REFERENCES public.users(id)
+            ON DELETE RESTRICT,
 
-        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    
-        CONSTRAINT dataset_sample_unique
-            UNIQUE (dataset_id, sample_name)
+        analysis_name VARCHAR(255) NOT NULL UNIQUE,
+        analysis_type VARCHAR(255) NOT NULL,
+
+        params jsonb NOT NULL DEFAULT '{}'::jsonb,
+        status TEXT NOT NULL DEFAULT 'queued',
+
+        result_common jsonb NOT NULL DEFAULT '{}'::jsonb,
+        result_specific jsonb NOT NULL DEFAULT '{}'::jsonb,
+
+        report_path TEXT NOT NULL DEFAULT '',
+
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+        succeed_at TIMESTAMPTZ
     );
     """
-    try:
-        with conn.cursor() as cur:
-            cur.execute(command)
-            conn.commit()
-    except Exception as err:
-        print(str(err))
-        conn.rollback()
-    return
 
+    command_analysis_datasets = """
+    CREATE TABLE IF NOT EXISTS analysis_datasets (
+        analysis_id BIGINT NOT NULL
+            REFERENCES public.analyses(id)
+            ON DELETE CASCADE,
+        dataset_id BIGINT NOT NULL
+            REFERENCES public.datasets(id)
+            ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (analysis_id, dataset_id)
+    );
+    """
 
-@app.cell
-def _():
-    class Sample():
-        def __init__(self, sample_name, dataset_id):
-            self.target_table = "samples"
-            self.sample_name = sample_name
-            self.dataset_id = dataset_id
+    command_analysis_samples = """
+    CREATE TABLE IF NOT EXISTS analysis_samples (
+        analysis_id BIGINT NOT NULL
+            REFERENCES public.analyses(id)
+            ON DELETE CASCADE,
+        sample_id BIGINT NOT NULL
+            REFERENCES public.samples(id)
+            ON DELETE CASCADE,
+        group_name TEXT NOT NULL DEFAULT 'default',
+        biosample TEXT NOT NULL DEFAULT 'default',
+        biological_replicate INTEGER NOT NULL DEFAULT 1,
+        technical_replicate INTEGER NOT NULL DEFAULT 1,
 
+        PRIMARY KEY (analysis_id, sample_id),
 
-    def insert_sample(conn, obj):
-        if (table := obj.target_table) == "samples":
-            command = f"""
-            INSERT INTO {table} (
-                sample_name,
-                dataset_id
-            )
-            VALUES (%s, %s);
-            """
-            value = (obj.sample_name, obj.dataset_id)
-        else:
-            return 
-        try:
-            with conn.cursor() as cur:
-                cur.execute(command, value)
+        CONSTRAINT analysis_design_unique
+            UNIQUE (analysis_id, group_name, biosample, biological_replicate, technical_replicate),
+
+        CONSTRAINT check_group_name_not_blank
+            CHECK (btrim(group_name) <> ''),
+
+        CONSTRAINT check_biosample_not_blank
+            CHECK (btrim(biosample) <> ''),
+
+        CONSTRAINT check_biological_replicate_ge1
+            CHECK (biological_replicate >= 1),
+
+        CONSTRAINT check_technical_replicate_ge1
+            CHECK (technical_replicate >= 1)
+    );
+    """
+
+    with conn.cursor() as cur:
+        for com in [command_analyses, command_analysis_datasets, command_analysis_samples]:
+            try:
+                cur.execute(com)
                 conn.commit()
-        except Exception as err:
-            conn.rollback()
-            print(str(err))
-        return
-
-    return Sample, insert_sample
-
-
-@app.cell
-def _(Sample, conn, insert_sample):
-    s1 = Sample(
-        sample_name="SST1",
-        dataset_id=8
-    )
-    s2 = Sample(
-        sample_name="SST2",
-        dataset_id=8
-    )
-    for sam in [s1, s2]:
-        insert_sample(conn, sam)
-    return
-
-
-@app.cell
-def _(conn, pd):
-    pd.read_sql_query("SELECT * FROM datasets", conn)
-
-    return
-
-
-@app.cell
-def _(conn):
-    conn.commit()
+            except Exception as err:
+                conn.rollback()
+                print(err)
     return
 
 

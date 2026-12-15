@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """回填历史样本元数据.
 
-扫描 rawdata 下已存在的数据集目录, 复用 ``router-download.py`` 的样本解析逻辑,
+扫描 rawdata 下已存在的数据集目录, 复用 ``router_download.py`` 的样本解析逻辑,
 把 method / size / md5 更新到 samples 表中已存在的样本行.
 
 默认只预览, 不写数据库; 确认后使用 ``--apply`` 执行更新.
@@ -34,7 +34,7 @@ APIS_DIR = Path(__file__).resolve().parent
 if str(APIS_DIR) not in sys.path:
     sys.path.insert(0, str(APIS_DIR))
 
-from postgres_operation import (  # noqa: E402
+from utils.postgres_operation import (  # noqa: E402
     ConfigurationError,
     DatabaseError,
     Operator,
@@ -45,8 +45,8 @@ logger = logging.getLogger("nmop.backfill")
 
 
 def load_download_module() -> ModuleType:
-    """加载 router-download.py, 复用已有的样本解析与下载配置."""
-    path = APIS_DIR / "router-download.py"
+    """加载 routers/router_download.py, 复用已有的样本解析与下载配置."""
+    path = APIS_DIR / "routers" / "router_download.py"
     spec = importlib.util.spec_from_file_location("router_download", path)
     if spec is None or spec.loader is None:
         raise ImportError(f"无法加载下载模块: {path}")
@@ -76,7 +76,7 @@ def parse_args() -> argparse.Namespace:
         "--rawdata",
         type=Path,
         default=None,
-        help="rawdata 根目录; 默认读取 config.router.download.yaml 的 TargetDatabase",
+        help="rawdata 根目录; 默认读取 configs/local_server.yaml 的 TargetDatabase",
     )
     return parser.parse_args()
 
@@ -97,7 +97,7 @@ def main() -> int:
         logger.error("rawdata 目录不存在: %s", rawdata_root)
         return 1
     if not fastq_suffixes:
-        logger.error("config.router.download.yaml 中未配置 fastq_suffix")
+        logger.error("configs/local_server.yaml 中未配置 fastq_suffix")
         return 1
 
     mode = "APPLY" if args.apply else "DRY-RUN"

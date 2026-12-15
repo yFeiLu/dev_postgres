@@ -7,7 +7,7 @@
 4. MD5 校验成功后扫描项目目录顶层匹配 fastq_suffix 的文件,
    将文件名去掉后缀后的部分作为样本名写入 samples 表.
 
-数据库操作统一通过 ``postgres_operation.Operator`` 完成.
+数据库操作统一通过 ``utils.postgres_operation.Operator`` 完成.
 """
 
 from __future__ import annotations
@@ -29,10 +29,11 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, UploadFile
 from fastapi.responses import JSONResponse
 from loguru import logger
 
-from postgres_operation import Operator, load_config
+from utils.postgres_operation import Operator, load_config
 
 BASE_DIR = Path(__file__).resolve().parent
-CONFIG_PATH = BASE_DIR / "config.router.download.yaml"
+APIS_DIR = BASE_DIR.parent
+CONFIG_PATH = APIS_DIR / "configs" / "local_server.yaml"
 
 
 # ---------------------------------------------------------------------------
@@ -41,7 +42,7 @@ CONFIG_PATH = BASE_DIR / "config.router.download.yaml"
 def _resolve_path(value: Any) -> Path:
     path = Path(str(value)).expanduser()
     if not path.is_absolute():
-        path = (BASE_DIR / path).resolve()
+        path = (APIS_DIR / path).resolve()
     return path
 
 

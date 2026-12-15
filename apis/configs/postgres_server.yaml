@@ -130,7 +130,143 @@ tables:
           - "sample_name"    # 同一数据集内样本名不可重复
 
   # -------------------------------------------------------------------
-  # analyses: 分析任务表 (字段信息待补充)
+  # analyses: 分析任务表
   # -------------------------------------------------------------------
   analyses:
-    columns: {}
+    columns:
+      id:
+        type: "BIGINT"
+        generated: "ALWAYS AS IDENTITY"
+        primary_key: true
+        nullable: false
+      submitter_id:
+        type: "INTEGER"
+        nullable: false
+        references:          # 外键 -> users.id
+          table: "users"
+          column: "id"
+          on_delete: "RESTRICT"
+      analysis_name:
+        type: "VARCHAR(255)"
+        nullable: false
+        unique: true
+      analysis_type:
+        type: "VARCHAR(255)"
+        nullable: false
+      params:
+        type: "JSONB"
+        nullable: false
+        default_sql: "'{}'::jsonb"
+      status:
+        type: "TEXT"
+        nullable: false
+        default: "queued"
+      result_common:
+        type: "JSONB"
+        nullable: false
+        default_sql: "'{}'::jsonb"
+      result_specific:
+        type: "JSONB"
+        nullable: false
+        default_sql: "'{}'::jsonb"
+      report_path:
+        type: "TEXT"
+        nullable: false
+        default: ""
+      created_at:
+        type: "TIMESTAMPTZ"
+        default_sql: "CURRENT_TIMESTAMP"
+      succeed_at:
+        type: "TIMESTAMPTZ"
+
+  # -------------------------------------------------------------------
+  # analysis_datasets: 分析任务选择的数据集关联表
+  # -------------------------------------------------------------------
+  analysis_datasets:
+    columns:
+      analysis_id:
+        type: "BIGINT"
+        nullable: false
+        references:          # 外键 -> analyses.id
+          table: "analyses"
+          column: "id"
+          on_delete: "CASCADE"
+      dataset_id:
+        type: "BIGINT"
+        nullable: false
+        references:          # 外键 -> datasets.id
+          table: "datasets"
+          column: "id"
+          on_delete: "CASCADE"
+      created_at:
+        type: "TIMESTAMPTZ"
+        nullable: false
+        default_sql: "CURRENT_TIMESTAMP"
+    constraints:
+      analysis_datasets_pkey:
+        type: "PRIMARY KEY"
+        columns:
+          - "analysis_id"
+          - "dataset_id"
+
+  # -------------------------------------------------------------------
+  # analysis_samples: 分析任务选择的样本及分组/重复信息
+  # -------------------------------------------------------------------
+  analysis_samples:
+    columns:
+      analysis_id:
+        type: "BIGINT"
+        nullable: false
+        references:          # 外键 -> analyses.id
+          table: "analyses"
+          column: "id"
+          on_delete: "CASCADE"
+      sample_id:
+        type: "BIGINT"
+        nullable: false
+        references:          # 外键 -> samples.id
+          table: "samples"
+          column: "id"
+          on_delete: "CASCADE"
+      group_name:
+        type: "TEXT"
+        nullable: false
+        default: "default"
+      biosample:
+        type: "TEXT"
+        nullable: false
+        default: "default"
+      biological_replicate:
+        type: "INTEGER"
+        nullable: false
+        default: 1
+      technical_replicate:
+        type: "INTEGER"
+        nullable: false
+        default: 1
+    constraints:
+      analysis_samples_pkey:
+        type: "PRIMARY KEY"
+        columns:
+          - "analysis_id"
+          - "sample_id"
+      analysis_design_unique:
+        type: "UNIQUE"
+        columns:
+          - "analysis_id"
+          - "group_name"
+          - "biosample"
+          - "biological_replicate"
+          - "technical_replicate"
+      check_group_name_not_blank:
+        type: "CHECK"
+        expression: "btrim(group_name) <> ''"
+      check_biosample_not_blank:
+        type: "CHECK"
+        expression: "btrim(biosample) <> ''"
+      check_biological_replicate_ge1:
+        type: "CHECK"
+        expression: "biological_replicate >= 1"
+      check_technical_replicate_ge1:
+        type: "CHECK"
+        expression: "technical_replicate >= 1"
